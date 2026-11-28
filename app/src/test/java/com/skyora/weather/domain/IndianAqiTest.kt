@@ -90,6 +90,9 @@ class IndianAqiTest {
 
     @Test
     fun `a full reading keeps every concentration it was given`() {
+        // Sub-indices here: PM2.5 45 -> 75, PM10 120 -> 113, NO2 30 -> 37,
+        // SO2 10 -> 12, O3 60 -> 60, CO 1.4 -> 70. The index is the worst of
+        // those, so this reading is driven by PM10, not PM2.5.
         val reading = IndianAqi.airQuality(
             pm25 = 45.0,
             pm10 = 120.0,
@@ -99,11 +102,25 @@ class IndianAqiTest {
             co = 1.4,
             measuredAtEpochMillis = 1_700_000_000_000L,
         )!!
+        assertEquals(113, reading.index)
+        assertEquals(AqiCategory.MODERATE, reading.category)
+        assertEquals(AqiPollutant.PM10, reading.prominentPollutant)
+        assertEquals(45.0, reading.pm25!!, 0.001)
+        assertEquals(120.0, reading.pm10!!, 0.001)
+        assertEquals(1.4, reading.co!!, 0.001)
+    }
+
+    @Test
+    fun `a pm2_5 dominated reading reports pm2_5`() {
+        // The same shape with cleaner PM10: now the fine particles win.
+        val reading = IndianAqi.airQuality(
+            pm25 = 45.0,
+            pm10 = 40.0,
+            measuredAtEpochMillis = 1L,
+        )!!
         assertEquals(75, reading.index)
         assertEquals(AqiCategory.SATISFACTORY, reading.category)
         assertEquals(AqiPollutant.PM2_5, reading.prominentPollutant)
-        assertEquals(45.0, reading.pm25!!, 0.001)
-        assertEquals(1.4, reading.co!!, 0.001)
     }
 
     @Test
