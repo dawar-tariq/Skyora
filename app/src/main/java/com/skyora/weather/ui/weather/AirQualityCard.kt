@@ -39,7 +39,6 @@ import com.skyora.weather.R
 import com.skyora.weather.core.util.formatTimeOfDay
 import com.skyora.weather.domain.air.AirQuality
 import com.skyora.weather.domain.air.AqiCategory
-import com.skyora.weather.domain.air.IndianAqi
 import com.skyora.weather.ui.designsystem.SkyoraCard
 import com.skyora.weather.ui.designsystem.SkyoraSectionHeader
 import com.skyora.weather.ui.designsystem.accentColorRes
