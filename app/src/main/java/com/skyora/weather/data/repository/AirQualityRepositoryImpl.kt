@@ -14,6 +14,7 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
@@ -98,7 +99,7 @@ class AirQualityRepositoryImpl(
         }
     }
 
-    private fun persist(locationId: String, reading: AirQuality) {
+    private suspend fun persist(locationId: String, reading: AirQuality) {
         cache.update { it + (locationId to reading) }
         runCatching {
             dataStore.edit { prefs ->
@@ -112,15 +113,17 @@ class AirQualityRepositoryImpl(
         loadMutex.lock()
         try {
             if (cacheLoaded) return
-            val stored = withContext(ioDispatcher) {
+            val stored: List<Pair<String, AirQuality>> = withContext(ioDispatcher) {
                 runCatching {
-                    val prefs = dataStore.data
-                        // One consistent read, then map only this app's AQI keys.
-                        prefs.mapNotNull { (key, value) ->
+                    // One consistent read, then decode only this app's AQI keys.
+                    dataStore.data.first().asMap()
+                        .mapNotNull { (key: Preferences.Key<*>, value: Any?) ->
                             if (!key.name.startsWith(PREFIX)) return@mapNotNull null
-                            runCatching {
-                                json.decodeFromString(AirQuality.serializer(), value as? String ?: return@mapNotNull null)
-                            }.getOrNull()?.let { key.name.removePrefix(PREFIX) to it }
+                            val encoded = value as? String ?: return@mapNotNull null
+                            val reading = runCatching {
+                                json.decodeFromString(AirQuality.serializer(), encoded)
+                            }.getOrNull() ?: return@mapNotNull null
+                            key.name.removePrefix(PREFIX) to reading
                         }
                 }.getOrDefault(emptyList())
             }
