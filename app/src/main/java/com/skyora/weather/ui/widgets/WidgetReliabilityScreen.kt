@@ -46,9 +46,8 @@ import com.skyora.weather.core.util.UpdateAge
 import com.skyora.weather.core.util.openAppSettings
 import com.skyora.weather.core.util.updateAge
 import com.skyora.weather.di.AppContainer
-import com.skyora.weather.domain.model.SkyCondition
-import com.skyora.weather.domain.model.SkyMoment
-import com.skyora.weather.domain.model.SkyPhase
+import com.skyora.weather.ui.designsystem.rememberAmbientSkyMoment
+import com.skyora.weather.core.util.rememberNowMillis
 import com.skyora.weather.domain.widget.WidgetRefreshHealth
 import com.skyora.weather.domain.widget.WidgetRefreshOutcome
 import com.skyora.weather.ui.designsystem.ScreenHeader
@@ -107,10 +106,11 @@ fun WidgetReliabilityScreen(
             .fillMaxSize()
             .background(SkyoraColors.Ink),
     ) {
-        // Same ambient treatment as the other utility screens: time-aware, but
-        // never claiming a condition the app has not fetched.
+        // Same ambient treatment as the other utility screens: follow the device
+        // clock so this screen is bright at midday and dark at night, and never
+        // claim a condition the app has not fetched.
         SkyoraBackdrop(
-            moment = SkyMoment(SkyPhase.NIGHT, SkyCondition.CLOUDY),
+            moment = rememberAmbientSkyMoment(nowMillis = rememberNowMillis()),
             modifier = Modifier.fillMaxSize(),
             showLandscape = false,
         )

@@ -73,6 +73,8 @@ import com.skyora.weather.ui.designsystem.SkyoraTextButton
 import com.skyora.weather.ui.designsystem.WeatherErrorState
 import com.skyora.weather.ui.designsystem.screenBottomPadding
 import com.skyora.weather.ui.theme.SkyoraColors
+import androidx.compose.ui.draw.clip
+import com.skyora.weather.ui.theme.LocalReducedTransparency
 import com.skyora.weather.ui.theme.SkyoraGlass
 import com.skyora.weather.ui.theme.SkyoraRadius
 import com.skyora.weather.ui.theme.SkyoraSpacing
@@ -442,9 +444,16 @@ private fun BrowseContent(
             }
         }
 
+        // Attribution sits on the bare sky at the bottom of the list, so it gets
+        // the same glass plate as the headers instead of relying on the backdrop.
         TextButton(
             onClick = onAttributionClick,
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .clip(RoundedCornerShape(10.dp))
+                .glassFill(
+                    reduced = LocalReducedTransparency.current,
+                    level = SkyoraGlass.SHEET,
+                ),
         ) {
             Text(
                 text = stringResource(R.string.search_attribution),

@@ -70,6 +70,10 @@ import com.skyora.weather.ui.designsystem.WeatherIcon
 import com.skyora.weather.ui.designsystem.weatherIconRes
 import com.skyora.weather.ui.designsystem.screenBottomPadding
 import com.skyora.weather.ui.theme.LocalBottomBarInset
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.shape.RoundedCornerShape
+import com.skyora.weather.ui.theme.LocalReducedTransparency
+import com.skyora.weather.ui.theme.SkyoraGlass
 import com.skyora.weather.ui.theme.SkyoraColors
 import com.skyora.weather.ui.theme.SkyoraSpacing
 import com.skyora.weather.ui.weather.ShortConditionLabel
@@ -195,10 +199,20 @@ fun SavedCitiesScreen(
 
                     if (isEditing && state.rows.isNotEmpty()) {
                         item(key = "reorder-hint") {
+                            // Drawn on the sky, not in a card: tertiary text on
+                            // the daylight backdrop is too faint, so it sits on
+                            // a small glass plate like the section headers.
                             Text(
                                 text = stringResource(R.string.saved_reorder_hint),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = SkyoraColors.TextTertiary,
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .glassFill(
+                                        reduced = LocalReducedTransparency.current,
+                                        level = SkyoraGlass.SHEET,
+                                    )
+                                    .padding(horizontal = 10.dp, vertical = 6.dp),
                             )
                         }
                     }
