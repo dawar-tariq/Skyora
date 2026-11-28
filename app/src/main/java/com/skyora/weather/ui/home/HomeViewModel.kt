@@ -18,7 +18,6 @@ import com.skyora.weather.domain.model.SavedCity
 import com.skyora.weather.domain.model.TemperatureUnit
 import com.skyora.weather.domain.model.WeatherError
 import com.skyora.weather.domain.model.WeatherResult
-import com.skyora.weather.domain.air.AirQuality
 import com.skyora.weather.domain.model.WeatherSnapshot
 import com.skyora.weather.domain.repository.AirQualityRepository
 import com.skyora.weather.domain.repository.PreferencesRepository
