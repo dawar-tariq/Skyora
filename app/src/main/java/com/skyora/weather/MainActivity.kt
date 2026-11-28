@@ -3,11 +3,15 @@ package com.skyora.weather
 import android.content.Intent
 import android.graphics.Color
 import android.os.Bundle
+import android.provider.Settings
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
@@ -15,6 +19,8 @@ import com.skyora.weather.core.util.decodeLocationFromRoute
 import com.skyora.weather.domain.model.Location
 import com.skyora.weather.ui.navigation.SkyoraApp
 import com.skyora.weather.ui.navigation.SkyoraRoutes
+import com.skyora.weather.ui.theme.LocalReduceMotion
+import com.skyora.weather.ui.theme.LocalReducedTransparency
 import com.skyora.weather.ui.theme.SkyoraTheme
 
 class MainActivity : ComponentActivity() {
@@ -45,18 +51,29 @@ class MainActivity : ComponentActivity() {
         pendingWidgetReliability = intent.wantsWidgetReliability()
         val container = (application as SkyoraApplication).container
         setContent {
+            // Read the platform's accessibility preferences once per composition
+            // and feed them to the glass + motion tokens. Neither is required for
+            // the app to work: they only decide whether surfaces stay translucent
+            // and whether cards animate.
+            val reduceMotion = rememberSystemReduceMotion()
+            val reducedTransparency = rememberSystemReducedTransparency()
             SkyoraTheme {
-                SkyoraApp(
-                    container = container,
-                    requestedLocation = pendingLocation,
-                    onRequestedLocationHandled = { pendingLocation = null },
-                    requestedRoute = if (pendingWidgetReliability) {
-                        SkyoraRoutes.WIDGET_RELIABILITY
-                    } else {
-                        null
-                    },
-                    onRequestedRouteHandled = { pendingWidgetReliability = false },
-                )
+                CompositionLocalProvider(
+                    LocalReduceMotion provides reduceMotion,
+                    LocalReducedTransparency provides reducedTransparency,
+                ) {
+                    SkyoraApp(
+                        container = container,
+                        requestedLocation = pendingLocation,
+                        onRequestedLocationHandled = { pendingLocation = null },
+                        requestedRoute = if (pendingWidgetReliability) {
+                            SkyoraRoutes.WIDGET_RELIABILITY
+                        } else {
+                            null
+                        },
+                        onRequestedRouteHandled = { pendingWidgetReliability = false },
+                    )
+                }
             }
         }
     }
@@ -81,5 +98,52 @@ class MainActivity : ComponentActivity() {
 
         /** Widget status-line tap: open Widget reliability. */
         const val EXTRA_OPEN_RELIABILITY = "com.skyora.weather.extra.OPEN_RELIABILITY"
+    }
+}
+
+/**
+ * The system "Remove animations" switch (Settings › Accessibility). Android 12+
+ * exposes it directly; older versions have no equivalent setting, so motion is
+ * left on there.
+ */
+@Composable
+private fun rememberSystemReduceMotion(): Boolean {
+    val context = LocalContext.current
+    return remember(context) {
+        val animations = Settings.Global.getFloat(
+            context.contentResolver,
+            Settings.Global.ANIMATOR_DURATION_SCALE,
+            1f,
+        )
+        animations == 0f
+    }
+}
+
+/**
+ * Approximates "reduce transparency".
+ *
+ * Android has no user-facing transparency switch, so this keys off the two
+ * accessibility signals that make see-through surfaces actively unhelpful:
+ * reduced motion and high-contrast text. Either one flattens the glass to navy.
+ */
+@Composable
+private fun rememberSystemReducedTransparency(): Boolean {
+    val context = LocalContext.current
+    return remember(context) {
+        val animations = Settings.Global.getFloat(
+            context.contentResolver,
+            Settings.Global.ANIMATOR_DURATION_SCALE,
+            1f,
+        )
+        // Settings.Secure.HIGH_TEXT_CONTRAST_ENABLED is available from API 26,
+        // which is SKYORA's minSdk; the newer Configuration helper is not.
+        val highContrast = runCatching {
+            Settings.Secure.getInt(
+                context.contentResolver,
+                Settings.Secure.HIGH_TEXT_CONTRAST_ENABLED,
+                0,
+            ) == 1
+        }.getOrDefault(false)
+        animations == 0f || highContrast
     }
 }

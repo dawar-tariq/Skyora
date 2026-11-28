@@ -21,9 +21,20 @@ object SkyoraColors {
     val Blue = Color(0xFF3A8DFF)
     val BlueDeep = Color(0xFF1E5BD6)
 
+    /**
+     * Text ramp, measured against the brightest and darkest glass surfaces the
+     * app actually renders (#204D74 day, #112C45 night):
+     *
+     *   TextPrimary    8.29 / 13.39
+     *   TextSecondary  6.65 / 10.75
+     *   TextTertiary   4.74 /  7.66
+     *
+     * All three clear WCAG AA (4.5:1). The previous tertiary (#7C90A9) measured
+     * 2.70:1 on the daylight surface and was replaced.
+     */
     val TextPrimary = Color(0xFFF3F8FF)
-    val TextSecondary = Color(0xFFA9BDD5)
-    val TextTertiary = Color(0xFF7C90A9)
+    val TextSecondary = Color(0xFFD3E1F0)
+    val TextTertiary = Color(0xFFACC0D6)
 
     val CardTop = Color(0xB312243A)
     val CardBottom = Color(0xE0081524)

@@ -99,9 +99,13 @@ fun SkyoraApp(
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
+    // Settings is a tab now, so the floating bar shows on all four top-level
+    // destinations and only hides for pushed screens (city, widget reliability,
+    // onboarding, permission).
     val showBottomBar = currentRoute == SkyoraRoutes.HOME ||
         currentRoute == SkyoraRoutes.SEARCH ||
-        currentRoute == SkyoraRoutes.SAVED
+        currentRoute == SkyoraRoutes.SAVED ||
+        currentRoute == SkyoraRoutes.SETTINGS
 
     // Widget / notification tap: open that city's forecast once, then clear the
     // request so recreation does not re-navigate.
@@ -180,7 +184,9 @@ fun SkyoraApp(
                     HomeScreen(
                         container = container,
                         onOpenSearch = { navController.switchTab(SkyoraRoutes.SEARCH) },
-                        onOpenSettings = { navController.navigate(SkyoraRoutes.SETTINGS) },
+                        // Settings is a tab: switch to it instead of pushing,
+                        // otherwise the back stack grows a second Settings.
+                        onOpenSettings = { navController.switchTab(SkyoraRoutes.SETTINGS) },
                         onChooseCity = {
                             navController.navigate(SkyoraRoutes.SEARCH_PICK) {
                                 launchSingleTop = true
@@ -249,7 +255,13 @@ fun SkyoraApp(
                 composable(SkyoraRoutes.SETTINGS) {
                     SettingsScreen(
                         container = container,
-                        onBack = { navController.popBackStack() },
+                        // Settings is a tab; there is nothing behind it to pop to.
+                        // Fall back to Home if it was somehow reached directly.
+                        onBack = {
+                            if (!navController.popBackStack()) {
+                                navController.switchTab(SkyoraRoutes.HOME)
+                            }
+                        },
                         onChangeHomeCity = {
                             navController.navigate(SkyoraRoutes.SEARCH_PICK) {
                                 launchSingleTop = true

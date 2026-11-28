@@ -4,11 +4,14 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
@@ -226,7 +229,14 @@ private fun Gauge(index: Int, accent: Color, modifier: Modifier = Modifier) {
     }
 }
 
-/** A six-segment strip showing where this index sits on the CPCB scale. */
+/**
+ * The CPCB scale as one continuous rail, with a marker at the exact index.
+ *
+ * The rail is unbroken on purpose: the six bands are proportional slices of the
+ * same 0..500 axis, so a marker placed at `index / 500` of the width genuinely
+ * points at where the reading sits. Gaps between segments would make the
+ * position approximate, which is not good enough for a number people act on.
+ */
 @Composable
 private fun BandScale(currentIndex: Int) {
     val segments = listOf(
@@ -237,28 +247,45 @@ private fun BandScale(currentIndex: Int) {
         AqiCategory.VERY_POOR to 100,
         AqiCategory.SEVERE to 100,
     )
-    val active = AqiCategory.entries.indexOf(IndianAqi.categoryFor(currentIndex))
+    val totalWeight = segments.sumOf { it.second }
+    val fraction = (currentIndex.toFloat() / totalWeight).coerceIn(0f, 1f)
     Column {
-        Row(
+        BoxWithConstraints(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(6.dp),
-            horizontalArrangement = Arrangement.spacedBy(3.dp),
+                .height(16.dp),
+            contentAlignment = Alignment.CenterStart,
         ) {
-            segments.forEachIndexed { segmentIndex, (category, weight) ->
-                val color = Color(LocalContext.current.getColor(category.accentColorRes()))
-                Box(
-                    modifier = Modifier
-                        .weight(weight.toFloat())
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(50))
-                        .background(
-                            if (segmentIndex <= active) color else color.copy(alpha = 0.18f),
-                        ),
-                )
+            val railHeight = 6.dp
+            val markerWidth = 2.5.dp
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(railHeight)
+                    .clip(RoundedCornerShape(50)),
+            ) {
+                segments.forEach { (category, weight) ->
+                    val color = Color(LocalContext.current.getColor(category.accentColorRes()))
+                    Box(
+                        modifier = Modifier
+                            .weight(weight.toFloat())
+                            .fillMaxHeight()
+                            .background(color),
+                    )
+                }
             }
+            // Marker: a white tick that overhangs the rail so it reads on any band.
+            val available = maxWidth - markerWidth
+            Box(
+                modifier = Modifier
+                    .offset(x = available * fraction)
+                    .width(markerWidth)
+                    .height(16.dp)
+                    .clip(RoundedCornerShape(50))
+                    .background(SkyoraColors.TextPrimary),
+            )
         }
-        Spacer(Modifier.height(4.dp))
+        Spacer(Modifier.height(2.dp))
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,

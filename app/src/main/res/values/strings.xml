@@ -45,6 +45,7 @@
     <string name="nav_home">Home</string>
     <string name="nav_search">Search</string>
     <string name="nav_saved">Saved</string>
+    <string name="nav_settings">Settings</string>
 
     <!-- Splash -->
     <string name="splash_loading">Preparing your forecast…</string>

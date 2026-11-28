@@ -50,6 +50,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.skyora.weather.ui.theme.SkyoraGlass
+import com.skyora.weather.ui.theme.SkyoraRadius
 import com.skyora.weather.R
 import com.skyora.weather.core.util.formatChance
 import com.skyora.weather.core.util.formatDateHeader
@@ -180,54 +182,64 @@ fun WeatherHero(
         spokenTemperature(current.feelsLikeC, unit),
     )
 
-    Column(modifier = Modifier.fillMaxWidth()) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.Top,
-        ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = formatDateHeader(now) + " · " + formatTimeOfDay(now),
-                    style = SkyoraTextStyles.SectionLabel,
-                    color = SkyoraColors.TextSecondary,
+    // The hero sits on the raised glass level: it is the first thing the eye
+    // should land on, and the extra tint keeps the huge temperature crisp even
+    // over a bright noon sky.
+    SkyoraCard(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(SkyoraRadius.hero),
+        level = SkyoraGlass.RAISED,
+        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 18.dp),
+    ) {
+        Column(modifier = Modifier.fillMaxWidth()) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.Top,
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = formatDateHeader(now) + " · " + formatTimeOfDay(now),
+                        style = SkyoraTextStyles.SectionLabel,
+                        color = SkyoraColors.TextSecondary,
+                    )
+                    // The condition is shown once, under the temperature. Printing it
+                    // here too made the hero read "Clear sky" twice in a row.
+                }
+                WeatherIcon(
+                    resId = weatherIconRes(
+                        condition = condition,
+                        epochMillis = current.timeEpochMillis,
+                        zone = snapshot.zoneId(),
+                        sunTimes = snapshot.sunTimes(),
+                    ),
+                    size = 62.dp,
+                    contentDescription = description,
                 )
-                // The condition is shown once, under the temperature. Printing it
-                // here too made the hero read "Clear sky" twice in a row.
             }
-            WeatherIcon(
-                resId = weatherIconRes(
-                    condition = condition,
-                    epochMillis = current.timeEpochMillis,
-                    zone = snapshot.zoneId(),
-                    sunTimes = snapshot.sunTimes(),
-                ),
-                size = 62.dp,
-                contentDescription = description,
+            Spacer(Modifier.height(4.dp))
+            Text(
+                text = temperature,
+                style = temperatureStyle,
+                color = SkyoraColors.TextPrimary,
+                maxLines = 1,
+                modifier = Modifier.semantics { contentDescription = spokenSummary },
             )
-        }
-        Spacer(Modifier.height(4.dp))
-        Text(
-            text = temperature,
-            style = temperatureStyle,
-            color = SkyoraColors.TextPrimary,
-            maxLines = 1,
-            modifier = Modifier.semantics { contentDescription = spokenSummary },
-        )
-        Text(
-            text = stringResource(weatherDescriptionRes(current.weatherCode)),
-            style = MaterialTheme.typography.titleLarge,
-            color = SkyoraColors.TextPrimary,
-        )
-        Spacer(Modifier.height(6.dp))
-        Text(
-            text = stringResource(R.string.home_feels_like, feelsLike) +
-                "  ·  " + stringResource(R.string.home_high_low_compact, high, low),
-            style = MaterialTheme.typography.bodyMedium,
-            color = SkyoraColors.TextSecondary,
-        )
-        if (onToggleSaved != null) {
-            Spacer(Modifier.height(12.dp))
-            SaveCityChip(saved = isSaved, onClick = onToggleSaved)
+            Text(
+                text = stringResource(weatherDescriptionRes(current.weatherCode)),
+                style = MaterialTheme.typography.titleLarge,
+                color = SkyoraColors.TextPrimary,
+            )
+            Spacer(Modifier.height(6.dp))
+            Text(
+                text = stringResource(R.string.home_feels_like, feelsLike) +
+                    "  ·  " + stringResource(R.string.home_high_low_compact, high, low),
+                style = MaterialTheme.typography.bodyMedium,
+                color = SkyoraColors.TextSecondary,
+            )
+            if (onToggleSaved != null) {
+                Spacer(Modifier.height(12.dp))
+                SaveCityChip(saved = isSaved, onClick = onToggleSaved)
+            }
         }
     }
 }
