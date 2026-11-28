@@ -28,7 +28,17 @@ class NotificationDedupeStore(context: Context) {
         prefs.edit { putString(KEY_RAIN, eventKey) }
     }
 
+    fun shouldSendAirQuality(key: String): Boolean = prefs.getString(KEY_AQI, null) != key
+
+    fun markAirQualitySent(key: String) {
+        prefs.edit { putString(KEY_AQI, key) }
+    }
+
     /** Called when the user disables a type so re-enabling can notify again. */
+    fun clearAirQuality() {
+        prefs.edit { remove(KEY_AQI) }
+    }
+
     fun clearRain() {
         prefs.edit { remove(KEY_RAIN) }
     }
@@ -41,5 +51,6 @@ class NotificationDedupeStore(context: Context) {
         const val PREFS = "skyora_notification_state"
         const val KEY_DAILY = "last_daily_day"
         const val KEY_RAIN = "last_rain_event"
+        const val KEY_AQI = "last_aqi_event"
     }
 }

@@ -19,4 +19,12 @@
     <!-- Widget "Updated … ago" line when the data is fresh (matches the layouts). -->
     <color name="skyora_widget_muted">#7C90A9</color>
 
+    <!-- CPCB air-quality bands, tuned for the midnight-navy surface.
+         Conventional green -> yellow -> orange -> red -> purple -> maroon. -->
+    <color name="skyora_aqi_good">#6FCF97</color>
+    <color name="skyora_aqi_satisfactory">#E8D06A</color>
+    <color name="skyora_aqi_moderate">#F5A55F</color>
+    <color name="skyora_aqi_poor">#F07167</color>
+    <color name="skyora_aqi_very_poor">#B58BE8</color>
+    <color name="skyora_aqi_severe">#C1546E</color>
 </resources>

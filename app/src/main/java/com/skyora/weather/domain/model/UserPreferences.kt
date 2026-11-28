@@ -37,8 +37,15 @@ data class NotificationSettings(
     val rainLookaheadHours: Int = 6,
     /** City used for notification forecasts; null means "the selected city". */
     val notificationLocation: Location? = null,
+    /**
+     * Alert when the CPCB air-quality band is Poor or worse. Off by default:
+     * in much of India that band is reached most of the year, and an opt-in
+     * that people choose is the only version that does not become noise.
+     */
+    val airQualityAlertsEnabled: Boolean = false,
 ) {
-    val anyEnabled: Boolean get() = dailyForecastEnabled || rainAlertsEnabled
+    val anyEnabled: Boolean
+        get() = dailyForecastEnabled || rainAlertsEnabled || airQualityAlertsEnabled
 
     /** 7:00 AM -> "07:00". */
     val dailyForecastTimeLabel: String

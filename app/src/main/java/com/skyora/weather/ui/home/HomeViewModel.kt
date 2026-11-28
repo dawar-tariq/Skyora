@@ -9,6 +9,7 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import com.skyora.weather.R
 import com.skyora.weather.core.network.NetworkMonitor
 import com.skyora.weather.di.AppContainer
+import com.skyora.weather.domain.air.AirQuality
 import com.skyora.weather.domain.location.LocationCoordinator
 import com.skyora.weather.domain.model.DefaultLocations
 import com.skyora.weather.domain.model.Location
@@ -17,7 +18,9 @@ import com.skyora.weather.domain.model.SavedCity
 import com.skyora.weather.domain.model.TemperatureUnit
 import com.skyora.weather.domain.model.WeatherError
 import com.skyora.weather.domain.model.WeatherResult
+import com.skyora.weather.domain.air.AirQuality
 import com.skyora.weather.domain.model.WeatherSnapshot
+import com.skyora.weather.domain.repository.AirQualityRepository
 import com.skyora.weather.domain.repository.PreferencesRepository
 import com.skyora.weather.domain.repository.SavedCitiesRepository
 import com.skyora.weather.domain.repository.WeatherRepository
@@ -65,6 +68,10 @@ data class HomeUiState(
     val showWidgetBanner: Boolean = false,
     /** How old the widget's data is, for the banner copy. */
     val widgetDataAgeMillis: Long = 0L,
+    /** Latest air-quality reading for [location]; null until one arrives. */
+    val airQuality: AirQuality? = null,
+    /** True while the first AQI request for this location is in flight. */
+    val isLoadingAirQuality: Boolean = false,
 ) {
     val isLocating: Boolean get() = locationAccess is LocationAccessState.Locating
 
@@ -93,6 +100,7 @@ class HomeViewModel(
     private val weatherRepository: WeatherRepository,
     private val locationCoordinator: LocationCoordinator,
     private val networkMonitor: NetworkMonitor,
+    private val airQualityRepository: AirQualityRepository,
     private val widgetStatusStore: WidgetRefreshStatusStore,
     /** Whether a widget is placed; a lambda keeps Android types out of the VM. */
     private val hasWidgets: () -> Boolean,
@@ -117,50 +125,49 @@ class HomeViewModel(
         observeConnectivity()
         observeLocationAccess()
         observeWidgetAttention()
+        observeAirQuality()
     }
 
-    private fun observePreferences() {
+    /**
+     * Air quality is loaded separately from the forecast and can never fail it.
+     *
+     * It follows the selected location: switching cities cancels the previous
+     * request, clears the card and loads the new city's reading. The stored
+     * value is shown first (so a rotation does not blank the card), then the
+     * repository refreshes it in the background if it is old.
+     */
+    private fun observeAirQuality() {
         viewModelScope.launch {
-            preferencesRepository.preferences.collect { prefs ->
-                val locationChanged = _state.value.location.id != prefs.selectedLocation.id
-                val isFirst = firstPreferencesEmission
-                firstPreferencesEmission = false
-                _state.update { current ->
-                    current.copy(
-                        location = prefs.selectedLocation,
-                        defaultCity = prefs.defaultCity,
-                        unit = prefs.temperatureUnit,
-                        automaticLocationEnabled = prefs.automaticLocationEnabled,
-                        snapshot = if (locationChanged) null else current.snapshot,
-                        error = if (locationChanged) null else current.error,
-                        isLoading = if (locationChanged) true else current.isLoading,
-                        isSaved = savedCityList.any { it.location.isSamePlaceAs(prefs.selectedLocation) },
-                    )
+            _state
+                .map { it.location }
+                .distinctUntilChanged()
+                .flatMapLatest { location ->
+                    flow {
+                        _state.update { it.copy(airQuality = null, isLoadingAirQuality = true) }
+                        val cached = airQualityRepository.cached(location.id)
+                        if (cached != null) emit(cached)
+                        val loaded = runCatching { airQualityRepository.load(location) }.getOrNull()
+                        if (loaded != null && loaded != cached) emit(loaded)
+                    }
                 }
-                if (isFirst || locationChanged) {
-                    loadWeather(prefs.selectedLocation, forceRefresh = false)
+                .collect { reading ->
+                    _state.update { it.copy(airQuality = reading, isLoadingAirQuality = false) }
                 }
-            }
         }
     }
 
-    private fun observeCachedWeather() {
+    /** Called by pull-to-refresh so air quality moves with the forecast. */
+    fun refreshAirQuality() {
+        val location = _state.value.location
         viewModelScope.launch {
-            _state
-                .map { it.location.id }
-                .distinctUntilChanged()
-                .flatMapLatest { locationId -> weatherRepository.observeWeather(locationId) }
-                .collect { snapshot ->
-                    if (snapshot != null) {
-                        _state.update { current ->
-                            if (current.location.id == snapshot.location.id) {
-                                current.copy(snapshot = snapshot, isLoading = false)
-                            } else {
-                                current
-                            }
-                        }
-                    }
-                }
+            _state.update { it.copy(isLoadingAirQuality = true) }
+            val reading = runCatching { airQualityRepository.load(location, forceRefresh = true) }.getOrNull()
+            _state.update {
+                it.copy(
+                    airQuality = reading ?: it.airQuality,
+                    isLoadingAirQuality = false,
+                )
+            }
         }
     }
 
@@ -318,6 +325,9 @@ class HomeViewModel(
 
     fun refresh() {
         loadWeather(_state.value.location, forceRefresh = true)
+        // The card and the forecast are shown together, so a pull-to-refresh
+        // refreshes both. A failed AQI request is silent by design.
+        refreshAirQuality()
     }
 
     fun retry() {
@@ -426,6 +436,7 @@ class HomeViewModel(
                     weatherRepository = container.weatherRepository,
                     locationCoordinator = container.locationCoordinator,
                     networkMonitor = container.networkMonitor,
+                    airQualityRepository = container.airQualityRepository,
                     widgetStatusStore = container.widgetRefreshStatusStore,
                     hasWidgets = { WidgetUpdater.hasWidgets(container.context) },
                     clock = container.clock,

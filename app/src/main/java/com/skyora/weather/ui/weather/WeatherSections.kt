@@ -68,6 +68,8 @@ import com.skyora.weather.core.util.updateAge
 import com.skyora.weather.core.util.uvCategory
 import com.skyora.weather.core.util.UpdateAge
 import com.skyora.weather.core.util.windDirectionLabel
+import com.skyora.weather.domain.air.AirQuality
+import com.skyora.weather.domain.air.AirQualityRules
 import com.skyora.weather.domain.model.HourlyWindow
 import com.skyora.weather.domain.model.TemperatureUnit
 import com.skyora.weather.domain.model.WeatherSnapshot
@@ -106,6 +108,7 @@ fun WeatherDetailsContent(
     onAttributionClick: () -> Unit,
     modifier: Modifier = Modifier,
     isStale: Boolean = false,
+    airQuality: AirQuality? = null,
 ) {
     val zone = snapshot.zoneId()
     Column(
@@ -126,6 +129,16 @@ fun WeatherDetailsContent(
             nowMillis = nowMillis,
         )
         DailyForecastCard(snapshot = snapshot, unit = unit, zone = zone)
+        // Right after the forecast, before the numeric grid: air quality is a
+        // decision ("should I go out?") rather than a detail.
+        airQuality?.let { reading ->
+            AirQualityCard(
+                airQuality = reading,
+                nowMillis = nowMillis,
+                zone = zone,
+                isFresh = AirQualityRules.isCurrent(reading, nowMillis),
+            )
+        }
         WeatherMetricsGrid(snapshot = snapshot, unit = unit, zone = zone)
         SunCard(snapshot = snapshot, zone = zone, nowMillis = nowMillis)
         UpdatedAttributionFooter(

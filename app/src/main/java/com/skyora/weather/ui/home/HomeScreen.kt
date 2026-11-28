@@ -295,6 +295,7 @@ fun HomeScreen(
                                 onToggleSaved = { viewModel.toggleSaved(state.location.name) },
                                 onAttributionClick = { showAttribution = true },
                                 isStale = state.error != null,
+                                airQuality = state.airQuality,
                             )
                         }
                     }

@@ -8,14 +8,18 @@ import com.skyora.weather.data.local.PreferencesRepositoryImpl
 import com.skyora.weather.data.local.SavedCitiesRepositoryImpl
 import com.skyora.weather.data.local.SkyoraDataStores
 import com.skyora.weather.data.local.WeatherCacheStore
+import com.skyora.weather.data.mapper.AirQualityMapper
 import com.skyora.weather.data.mapper.ForecastMapper
+import com.skyora.weather.data.remote.OpenMeteoAirQualityApi
 import com.skyora.weather.data.remote.OpenMeteoForecastApi
 import com.skyora.weather.data.remote.OpenMeteoGeocodingApi
+import com.skyora.weather.data.repository.AirQualityRepositoryImpl
 import com.skyora.weather.data.repository.GeocodingRepositoryImpl
 import com.skyora.weather.data.repository.WeatherRepositoryImpl
 import com.skyora.weather.domain.location.LocationCoordinator
 import com.skyora.weather.domain.notifications.NoOpWeatherAlertScheduler
 import com.skyora.weather.domain.notifications.WeatherAlertScheduler
+import com.skyora.weather.domain.repository.AirQualityRepository
 import com.skyora.weather.domain.repository.DeviceLocationRepository
 import com.skyora.weather.domain.repository.GeocodingRepository
 import com.skyora.weather.domain.repository.PreferencesRepository
@@ -90,6 +94,19 @@ class AppContainer(context: Context) {
             .create(OpenMeteoForecastApi::class.java)
     }
 
+    /**
+     * Air quality lives on its own host, with its own client, so a CAMS outage
+     * or a slower response never affects forecast requests.
+     */
+    private val airQualityApi: OpenMeteoAirQualityApi by lazy {
+        Retrofit.Builder()
+            .baseUrl("https://air-quality-api.open-meteo.com/")
+            .client(okHttpClient)
+            .addConverterFactory(json.asConverterFactory("application/json".toMediaType()))
+            .build()
+            .create(OpenMeteoAirQualityApi::class.java)
+    }
+
     private val geocodingApi: OpenMeteoGeocodingApi by lazy {
         Retrofit.Builder()
             .baseUrl("https://geocoding-api.open-meteo.com/")
@@ -118,6 +135,16 @@ class AppContainer(context: Context) {
                 // into a single unique WorkManager job.
                 WidgetUpdater.refreshNow(appContext)
             },
+        )
+    }
+
+    val airQualityRepository: AirQualityRepository by lazy {
+        AirQualityRepositoryImpl(
+            api = airQualityApi,
+            mapper = AirQualityMapper(),
+            dataStore = cacheDataStore,
+            json = json,
+            clock = clock,
         )
     }
 

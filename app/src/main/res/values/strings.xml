@@ -325,7 +325,7 @@
 
     <string name="about_dialog_body">A calm, premium weather app built with Kotlin and Jetpack Compose.\n\nAccurate forecasts, a thoughtful design system and no clutter. Weather for a better tomorrow.</string>
     <string name="privacy_dialog_body">SKYORA has no accounts, no analytics and no advertising. Your saved cities, preferences and last forecast are stored only on this device.\n\nWhen you use location, your coordinates are sent to Open-Meteo to request a forecast. Search terms go to Open-Meteo’s geocoding service. Location access is optional and can be revoked at any time in Android settings.</string>
-    <string name="attribution_dialog_body">Weather data by Open-Meteo (open-meteo.com), provided under the CC BY 4.0 licence. City search data is provided by Open-Meteo under CC BY-NC 4.0.\n\nThe free Open-Meteo API is intended for non-commercial use and has fair-use limits (currently around 10,000 calls per day). Review Open-Meteo’s terms and obtain an appropriate plan before any commercial release.\n\nSKYORA converts temperatures and wind speeds to your selected units, rounds values for display, and maps WMO weather codes to readable descriptions. No data is changed beyond those display transformations.</string>
+    <string name="attribution_dialog_body">Weather data by Open-Meteo (open-meteo.com), provided under the CC BY 4.0 licence. City search data is provided by Open-Meteo under CC BY-NC 4.0. Air-quality data comes from the Copernicus Atmosphere Monitoring Service (CAMS) and is served by Open-Meteo; the Indian AQI shown is calculated by SKYORA from those pollutant concentrations using the CPCB scale, not an official CPCB station reading.\n\nThe free Open-Meteo API is intended for non-commercial use and has fair-use limits (currently around 10,000 calls per day). Review Open-Meteo’s terms and obtain an appropriate plan before any commercial release.\n\nSKYORA converts temperatures and wind speeds to your selected units, rounds values for display, and maps WMO weather codes to readable descriptions. No data is changed beyond those display transformations.</string>
     <string name="attribution_dialog_title">Weather data &amp; licences</string>
     <string name="privacy_dialog_title">Privacy</string>
     <string name="about_dialog_title">About SKYORA</string>
@@ -532,4 +532,55 @@
     <string name="home_widget_stale_body_never">The home-screen widget hasn\'t refreshed yet. Some phones limit background updates to save battery.</string>
     <string name="home_widget_stale_action">See why</string>
     <string name="cd_settings_widget_attention">Settings — widget needs attention</string>
+
+    <!-- Air quality (CPCB / Indian AQI). The index is computed from the CAMS
+         concentrations with the CPCB breakpoints, so the card says so. -->
+    <string name="aqi_good">Good</string>
+    <string name="aqi_satisfactory">Satisfactory</string>
+    <string name="aqi_moderate">Moderate</string>
+    <string name="aqi_poor">Poor</string>
+    <string name="aqi_very_poor">Very poor</string>
+    <string name="aqi_severe">Severe</string>
+    <string name="aqi_advice_good">Air is clean right now.</string>
+    <string name="aqi_advice_satisfactory">Fine for most people.</string>
+    <string name="aqi_advice_moderate">Sensitive groups may notice it.</string>
+    <string name="aqi_advice_poor">Worth limiting time outdoors.</string>
+    <string name="aqi_advice_very_poor">Avoid outdoor exertion if you can.</string>
+    <string name="aqi_advice_severe">Stay indoors where possible.</string>
+    <string name="aqi_pollutant_pm25">PM2.5</string>
+    <string name="aqi_pollutant_pm10">PM10</string>
+    <string name="aqi_pollutant_no2">NO₂</string>
+    <string name="aqi_pollutant_so2">SO₂</string>
+    <string name="aqi_pollutant_o3">O₃</string>
+    <string name="aqi_pollutant_co">CO</string>
+    <string name="aqi_card_title">Air quality</string>
+    <string name="aqi_card_scale">Indian AQI (CPCB)</string>
+    <string name="aqi_card_index">%1$d</string>
+    <string name="aqi_card_prominent">Main pollutant: %1$s</string>
+    <string name="aqi_card_prominent_unknown">Main pollutant not reported</string>
+    <string name="aqi_card_as_of">Reading as of %1$s</string>
+    <string name="aqi_card_computed_note">Calculated from CAMS pollution data using the CPCB scale. Not an official CPCB station reading.</string>
+    <string name="aqi_card_unavailable">Air quality is unavailable for this place right now.</string>
+    <string name="aqi_card_stale">Reading from %1$s — the air-quality service could not be reached since.</string>
+    <string name="aqi_metric_pm25">PM2.5 · µg/m³</string>
+    <string name="aqi_metric_pm10">PM10 · µg/m³</string>
+    <string name="aqi_metric_no2">NO₂ · µg/m³</string>
+    <string name="aqi_metric_so2">SO₂ · µg/m³</string>
+    <string name="aqi_metric_o3">O₃ · µg/m³</string>
+    <string name="aqi_metric_co">CO · mg/m³</string>
+    <string name="aqi_band_scale_hint">CPCB bands: 0–50 Good · 51–100 Satisfactory · 101–200 Moderate · 201–300 Poor · 301–400 Very poor · 401+ Severe</string>
+    <string name="cd_air_quality">Air quality: %1$s, Indian AQI %2$d</string>
+
+    <!-- Air-quality alerts -->
+    <string name="notif_channel_air_quality">Air quality alerts</string>
+    <string name="notif_channel_air_quality_desc">One alert when the CPCB band reaches Poor or worse. Calculated from CAMS data, not an official station reading.</string>
+    <string name="notif_aqi_title">%1$s: air quality %2$s (%3$d)</string>
+    <string name="notif_aqi_text">Main pollutant %1$s. %2$s</string>
+    <string name="notif_aqi_text_no_pollutant">%1$s</string>
+    <string name="settings_notif_aqi">Air quality alerts</string>
+    <string name="settings_notif_aqi_desc">Tell me when the Indian AQI reaches Poor or worse in my city.</string>
+
+    <!-- Onboarding: air-quality alerts sit with the other opt-ins -->
+    <string name="onboarding_notif_aqi_title">Air quality alerts</string>
+    <string name="onboarding_notif_aqi_body">A quiet heads-up when the Indian AQI reaches Poor or worse.</string>
 </resources>

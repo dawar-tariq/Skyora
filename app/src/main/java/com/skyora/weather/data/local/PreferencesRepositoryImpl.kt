@@ -36,6 +36,7 @@ private object PreferenceKeys {
     val rainAlertsEnabled = booleanPreferencesKey("notif_rain_enabled")
     val rainThresholdPercent = intPreferencesKey("notif_rain_threshold")
     val notificationLocation = stringPreferencesKey("notif_location")
+    val airQualityAlertsEnabled = booleanPreferencesKey("notif_aqi_enabled")
 }
 
 class PreferencesRepositoryImpl(
@@ -116,6 +117,10 @@ class PreferencesRepositoryImpl(
         }
     }
 
+    override suspend fun setAirQualityAlertsEnabled(enabled: Boolean) {
+        dataStore.edit { prefs -> prefs[PreferenceKeys.airQualityAlertsEnabled] = enabled }
+    }
+
     override suspend fun setNotificationLocation(location: Location?) {
         dataStore.edit { prefs ->
             if (location == null) {
@@ -133,6 +138,7 @@ class PreferencesRepositoryImpl(
             prefs.remove(PreferenceKeys.rainAlertsEnabled)
             prefs.remove(PreferenceKeys.rainThresholdPercent)
             prefs.remove(PreferenceKeys.notificationLocation)
+            prefs.remove(PreferenceKeys.airQualityAlertsEnabled)
         }
     }
 
@@ -159,6 +165,7 @@ class PreferencesRepositoryImpl(
                 rainThresholdPercent = (this[PreferenceKeys.rainThresholdPercent] ?: 60)
                     .coerceIn(20, 95),
                 notificationLocation = decodeLocation(this[PreferenceKeys.notificationLocation]),
+                airQualityAlertsEnabled = this[PreferenceKeys.airQualityAlertsEnabled] ?: false,
             ),
         )
     }

@@ -157,6 +157,10 @@ class SettingsViewModel(
         viewModelScope.launch { preferencesRepository.setRainAlertsEnabled(enabled) }
     }
 
+    fun setAirQualityAlertsEnabled(enabled: Boolean) {
+        viewModelScope.launch { preferencesRepository.setAirQualityAlertsEnabled(enabled) }
+    }
+
     fun setRainThreshold(percent: Int) {
         viewModelScope.launch { preferencesRepository.setRainThresholdPercent(percent) }
     }

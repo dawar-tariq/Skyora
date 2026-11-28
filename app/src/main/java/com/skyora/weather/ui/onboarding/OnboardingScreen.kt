@@ -133,7 +133,11 @@ private val Pages = listOf(
 )
 
 /** Which notification switches a permission request should turn on. */
-private data class PendingEnable(val daily: Boolean, val rain: Boolean) {
+private data class PendingEnable(
+    val daily: Boolean,
+    val rain: Boolean,
+    val airQuality: Boolean = false,
+) {
     companion object {
         val NONE = PendingEnable(daily = false, rain = false)
     }
@@ -179,6 +183,7 @@ fun OnboardingScreen(
         if (granted) {
             if (pendingEnable.daily) viewModel.enableDailyForecast(true)
             if (pendingEnable.rain) viewModel.setRainAlertsEnabled(true)
+            if (pendingEnable.airQuality) viewModel.setAirQualityAlertsEnabled(true)
         }
         pendingEnable = PendingEnable.NONE
     }
@@ -192,6 +197,7 @@ fun OnboardingScreen(
             notificationsAllowed -> {
                 if (pending.daily) viewModel.enableDailyForecast(true)
                 if (pending.rain) viewModel.setRainAlertsEnabled(true)
+                if (pending.airQuality) viewModel.setAirQualityAlertsEnabled(true)
             }
             Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU -> {
                 pendingEnable = pending
@@ -315,6 +321,15 @@ fun OnboardingScreen(
                                 }
                             },
                             onThresholdChange = viewModel::setRainThreshold,
+                            onAirQualityToggle = { enabled ->
+                                if (enabled) {
+                                    requestOrApply(
+                                        PendingEnable(daily = false, rain = false, airQuality = true),
+                                    )
+                                } else {
+                                    viewModel.setAirQualityAlertsEnabled(false)
+                                }
+                            },
                             onOpenSettings = { context.openNotificationSettings() },
                         )
                     }
@@ -454,6 +469,7 @@ private fun OnboardingNotificationStep(
     onTimeChange: (Int) -> Unit,
     onRainToggle: (Boolean) -> Unit,
     onThresholdChange: (Int) -> Unit,
+    onAirQualityToggle: (Boolean) -> Unit,
     onOpenSettings: () -> Unit,
 ) {
     SkyoraCard(modifier = Modifier.fillMaxWidth()) {
@@ -513,6 +529,15 @@ private fun OnboardingNotificationStep(
                 modifier = Modifier.fillMaxWidth(),
             )
         }
+
+        SkyoraDivider(modifier = Modifier.padding(vertical = SkyoraSpacing.xs))
+
+        NotificationSwitchRow(
+            title = stringResource(R.string.onboarding_notif_aqi_title),
+            description = stringResource(R.string.onboarding_notif_aqi_body),
+            checked = state.airQualityAlertsEnabled,
+            onCheckedChange = onAirQualityToggle,
+        )
 
         if (state.cityName.isNotBlank()) {
             Spacer(Modifier.height(SkyoraSpacing.sm))
