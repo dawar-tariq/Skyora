@@ -1,5 +1,6 @@
 package com.skyora.weather.ui.navigation
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -302,6 +303,15 @@ fun SkyoraApp(
                     )
                 }
             }
+        }
+
+        // Bottom-bar convention: back from a secondary tab returns to Home
+        // rather than closing the app. Enabled only on non-Home tab roots.
+        val isSecondaryTab = currentRoute == SkyoraRoutes.SEARCH ||
+            currentRoute == SkyoraRoutes.SAVED ||
+            currentRoute == SkyoraRoutes.SETTINGS
+        BackHandler(enabled = isSecondaryTab) {
+            navController.switchTab(SkyoraRoutes.HOME)
         }
 
         if (showBottomBar) {

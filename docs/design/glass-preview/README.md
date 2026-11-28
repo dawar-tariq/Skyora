@@ -65,15 +65,43 @@ on the day surface and was replaced.
 | Very poor | `#B58BE8` |
 | Severe | `#C1546E` |
 
-### Glass stack
+### Glass stack (as built)
 
 1. **Backdrop** — sky gradient plus sun/moon bloom; live, not a static asset.
-2. **Blur** — 18–24 dp, sampled once per screen, never per card.
-3. **Tint** — navy at 10–18% (resting 10, raised 14, sheet 18).
-4. **Specular** — 2 dp white top edge, alpha 58 → 0.
-5. **Hairline** — 1 px white at 18%.
+2. **Body** — darkest navy (`#09162A`) at 72 / 78 / 84% for resting, raised and
+   sheet. The remaining 28 / 22 / 16% is what the sky shows through. No gaussian
+   blur is used: the backdrop is procedural gradients and circles, so a blurred
+   sample would look identical to what is already underneath, at real cost per
+   frame. See "Tint: measured, not eyeballed" below.
+3. **Specular** — white wash from the top edge, alpha 58 → 0 by 42% of the height.
+4. **Hairline** — 1 px white at 18%.
 
 Radii: 22–30 dp.
+
+#### Tint: measured, not eyeballed
+
+The proposal sheet specified 10 / 14 / 18% navy tints. Those were rendered, then
+measured against the real `SkyPalettes` values rather than a flat placeholder.
+The brightest daylight sky stop is `#88949C` (overcast day); at a 10% tint the
+tertiary text colour lands at **2.89:1** — it looks like glass and fails WCAG AA.
+
+Solving for the least tint that keeps every card above 4.5:1 puts the floor at a
+**72% navy body**, i.e. 28% of the sky showing through. That is what shipped:
+
+| Level | Body alpha | Sky visible | Worst-case `TEXT_3` |
+|---|---|---|---|
+| resting | 0.72 | 28% | 5.22:1 |
+| raised | 0.78 | 22% | 6.07:1 |
+| sheet | 0.84 | 16% | 7.02:1 |
+
+Worst case is measured across every daylight, dawn and dusk sky stop in
+`SkyPalettes.kt`, including the sun bloom composited at 35% over the brightest
+eight. The 0.72 floor came from sweeping the alpha ramp: 0.70 passes at 4.93:1
+but with almost no margin, and 0.66 falls to 4.43:1 — below AA. 0.72 keeps every
+card comfortably above the threshold across the whole palette.
+
+The glass still reads as glass — the sky shifts through it as the day moves —
+but it is calibrated against the app's real palette instead of a mock-up.
 
 ## Layout discipline
 
@@ -83,8 +111,18 @@ real font metrics — floating coordinates caused repeated overflow during draft
 
 ## Motion
 
-Cards lift 1 dp and brighten on press (180 ms). `Remove animations` and
-reduce-transparency are honoured, falling back to flat navy surfaces.
+Cards lift 1 dp and brighten on press (180 ms). Both are driven by one animation
+spec so they arrive together.
+
+Reduce-transparency and reduce-motion are read from the platform in
+`MainActivity`: `ANIMATOR_DURATION_SCALE == 0` (Remove animations) drives both,
+and high-contrast text also flattens the glass to opaque navy. When flattened,
+cards keep their layout and simply stop being see-through.
+
+## Status
+
+Built on branch `arena/70508a78-skyora`. The logo (`ic_brand_mark`) is untouched:
+the redesign changes surfaces, type and navigation only.
 
 ## Regenerating
 

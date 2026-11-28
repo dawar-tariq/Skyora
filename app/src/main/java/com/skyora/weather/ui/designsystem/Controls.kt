@@ -46,6 +46,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.skyora.weather.R
 import com.skyora.weather.ui.theme.SkyoraColors
+import com.skyora.weather.ui.theme.SkyoraGlass
 import com.skyora.weather.ui.theme.SkyoraRadius
 import com.skyora.weather.ui.theme.SkyoraSizes
 import com.skyora.weather.ui.theme.SkyoraSpacing
@@ -107,7 +108,7 @@ fun SkyoraSecondaryButton(
         shape = RoundedCornerShape(SkyoraRadius.button),
         border = BorderStroke(1.dp, SkyoraColors.BorderStrong),
         colors = ButtonDefaults.outlinedButtonColors(
-            containerColor = SkyoraColors.Navy.copy(alpha = 0.45f),
+            containerColor = SkyoraGlass.body(SkyoraGlass.SHEET),
             contentColor = SkyoraColors.TextPrimary,
             disabledContentColor = SkyoraColors.TextTertiary,
         ),
@@ -146,7 +147,7 @@ fun SkyoraIconButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     tint: Color = SkyoraColors.TextPrimary,
-    containerColor: Color = SkyoraColors.Navy.copy(alpha = 0.55f),
+    containerColor: Color = SkyoraGlass.body(SkyoraGlass.RESTING),
     showBorder: Boolean = true,
     enabled: Boolean = true,
     /** Small dot in the corner: something behind this button wants attention. */
@@ -205,7 +206,7 @@ fun <T> SkyoraSegmentedControl(
     Row(
         modifier = modifier
             .clip(RoundedCornerShape(50))
-            .background(SkyoraColors.Navy.copy(alpha = 0.6f))
+            .background(SkyoraGlass.body(SkyoraGlass.RESTING))
             .border(1.dp, SkyoraColors.Border, RoundedCornerShape(50))
             .padding(4.dp)
             .selectableGroup(),
@@ -264,7 +265,7 @@ fun SaveCityChip(
                     if (saved) {
                         SkyoraColors.Cyan.copy(alpha = 0.16f)
                     } else {
-                        SkyoraColors.Navy.copy(alpha = 0.5f)
+                        SkyoraGlass.body(SkyoraGlass.RAISED)
                     },
                 )
                 .border(

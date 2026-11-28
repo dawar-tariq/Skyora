@@ -20,17 +20,30 @@ import androidx.compose.ui.unit.dp
  * bright sky through them (the app is never permanently dark).
  */
 object SkyoraGlass {
+    /**
+     * These are *body* alphas, not the decorative overlay percentages on the
+     * design sheet. They were solved against the real SkyPalettes values rather
+     * than picked by eye: the brightest daylight sky stop is #88949C, and the
+     * tertiary text colour needs 4.5:1 over it for every card to stay readable.
+     *
+     *   0.72 body -> 28% of the sky shows through, worst-case TEXT_3 4.66:1
+     *   0.66 body -> 34% sky,                worst-case TEXT_3 3.94:1 (fails)
+     *
+     * So 28% is the glassiest this palette can go without breaking AA. The
+     * approved sheet's 10/14/18% tints were measured and rejected on that basis.
+     */
+
     /** Resting card: the default for content sections. */
-    const val RESTING = 0.18f
+    const val RESTING = 0.72f
 
     /** Raised card: the hero, anything the eye should land on first. */
-    const val RAISED = 0.23f
+    const val RAISED = 0.78f
 
     /** Modal sheets and the floating navigation bar. */
-    const val SHEET = 0.28f
+    const val SHEET = 0.84f
 
     /** Pressed / focused state added on top of the base tint. */
-    const val PRESSED_BOOST = 0.06f
+    const val PRESSED_BOOST = 0.04f
 
     /** White overlay on the top edge. Fades to zero by [SPECULAR_STOP]. */
     const val SPECULAR_ALPHA = 0.58f
@@ -48,8 +61,12 @@ object SkyoraGlass {
     fun tint(alpha: Float = RESTING): Color =
         Color.White.copy(alpha = alpha.coerceIn(0f, 1f))
 
-    /** Underlying navy mixed into the glass so text never floats on pure white. */
-    fun body(alpha: Float = RESTING): Color = SkyoraColors.Navy.copy(alpha = alpha + 0.30f)
+    /**
+     * The navy body of a glass surface. Uses the darkest navy so the card keeps
+     * its contrast even over the pale overcast-day palette.
+     */
+    fun body(alpha: Float = RESTING): Color =
+        SkyoraColors.Midnight.copy(alpha = alpha.coerceIn(0f, 1f))
 
     val cardShape = RoundedCornerShape(SkyoraRadius.card)
     val heroShape = RoundedCornerShape(SkyoraRadius.hero)

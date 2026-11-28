@@ -73,6 +73,7 @@ import com.skyora.weather.ui.designsystem.SkyoraTextButton
 import com.skyora.weather.ui.designsystem.WeatherErrorState
 import com.skyora.weather.ui.designsystem.screenBottomPadding
 import com.skyora.weather.ui.theme.SkyoraColors
+import com.skyora.weather.ui.theme.SkyoraGlass
 import com.skyora.weather.ui.theme.SkyoraRadius
 import com.skyora.weather.ui.theme.SkyoraSpacing
 import com.skyora.weather.ui.theme.SkyoraTextStyles
@@ -358,10 +359,12 @@ private fun SkyoraSearchField(
             focusedTextColor = SkyoraColors.TextPrimary,
             unfocusedTextColor = SkyoraColors.TextPrimary,
             cursorColor = SkyoraColors.Cyan,
-            focusedContainerColor = SkyoraColors.Navy.copy(alpha = 0.62f),
-            unfocusedContainerColor = SkyoraColors.Navy.copy(alpha = 0.62f),
+            // Same glass body as the cards, so the field reads as part of the
+            // same surface family instead of an opaque block floating on it.
+            focusedContainerColor = SkyoraGlass.body(SkyoraGlass.RAISED),
+            unfocusedContainerColor = SkyoraGlass.body(SkyoraGlass.RESTING),
             focusedBorderColor = SkyoraColors.Cyan.copy(alpha = 0.55f),
-            unfocusedBorderColor = SkyoraColors.Border,
+            unfocusedBorderColor = SkyoraGlass.hairline,
             focusedPlaceholderColor = SkyoraColors.TextTertiary,
             unfocusedPlaceholderColor = SkyoraColors.TextTertiary,
             focusedLeadingIconColor = SkyoraColors.TextTertiary,

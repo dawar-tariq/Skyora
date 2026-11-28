@@ -50,7 +50,9 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.skyora.weather.R
 import com.skyora.weather.domain.model.WeatherError
+import com.skyora.weather.ui.theme.LocalReducedTransparency
 import com.skyora.weather.ui.theme.SkyoraColors
+import com.skyora.weather.ui.theme.SkyoraGlass
 import com.skyora.weather.ui.theme.SkyoraRadius
 import com.skyora.weather.ui.theme.SkyoraSpacing
 import androidx.compose.ui.res.stringResource
@@ -77,8 +79,13 @@ fun SkyoraBanner(
         modifier = modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(18.dp))
-            .background(SkyoraColors.Navy.copy(alpha = 0.72f))
-            .border(1.dp, accent.copy(alpha = 0.28f), RoundedCornerShape(18.dp))
+            // Same glass body as the cards, then a tone-coloured hairline on top
+            // so a warning banner is distinguishable without changing its weight.
+            .glassFill(
+                reduced = LocalReducedTransparency.current,
+                level = SkyoraGlass.RAISED,
+            )
+            .border(1.dp, accent.copy(alpha = 0.34f), RoundedCornerShape(18.dp))
             .padding(start = 14.dp, end = 8.dp, top = 12.dp, bottom = 12.dp),
         verticalAlignment = Alignment.Top,
     ) {

@@ -125,6 +125,10 @@ private enum class SettingsDialog { ATTRIBUTION, PRIVACY, ABOUT, RESET }
 @Composable
 fun SettingsScreen(
     container: AppContainer,
+    /**
+     * Kept for the system back gesture and for callers that push Settings
+     * directly; the in-screen back arrow was removed when Settings became a tab.
+     */
     onBack: () -> Unit,
     onChangeHomeCity: () -> Unit,
     onOpenWidgetReliability: () -> Unit,
@@ -220,7 +224,9 @@ fun SettingsScreen(
             verticalArrangement = Arrangement.spacedBy(SkyoraSpacing.md),
         ) {
             item(key = "header") {
-                ScreenHeader(title = stringResource(R.string.settings_title), onBack = onBack)
+                // Settings is a top-level tab, so there is no back arrow here:
+                // the floating bar below is the way out. System back still pops.
+                ScreenHeader(title = stringResource(R.string.settings_title))
             }
 
             item(key = "units") {
