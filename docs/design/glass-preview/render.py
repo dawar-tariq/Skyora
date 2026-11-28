@@ -190,7 +190,17 @@ def chevron(d, cx, cy, size, color, direction="left"):
 
 # ---------- shared pieces ----------
 
-def section_header(d, x, y, title, action=None):
+def section_header(d, x, y, title, action=None, on_backdrop=False, img=None):
+    """
+    Section label. On the bare sky the label gets a glass plate, matching
+    SkyoraSectionHeader(onBackdrop = true) in the app: over the daylight
+    palette, TEXT_3 directly on the backdrop measured 1.85:1.
+    """
+    if on_backdrop and img is not None:
+        wid = d.textlength(title.upper(), font=font(dp(11), True)) + dp(20)
+        glass(img, (x - dp(10), y - dp(4), x - dp(10) + wid, y + dp(17)),
+              radius=10, tint=0.80)
+        d = ImageDraw.Draw(img, "RGBA")
     text(d, (x, y), title.upper(), 11, TEXT_3, bold=True)
     if action:
         text(d, (W - x, y), action, 11, CYAN, anchor="ra")
@@ -469,9 +479,11 @@ def screen_settings():
     img = sky("night")
     d = ImageDraw.Draw(img, "RGBA")
     status_bar(img)
-    text(d, (dp(24), dp(54)), "Settings", 22, TEXT, bold=True)
+    glass(img, (dp(16), dp(42), W - dp(16), dp(94)), radius=20, tint=0.80)
+    d = ImageDraw.Draw(img, "RGBA")
+    text(d, (dp(34), dp(54)), "Settings", 22, TEXT, bold=True)
 
-    y = dp(104)
+    y = dp(112)
     glass(img, (dp(16), y, W - dp(16), y + dp(96)), radius=24, tint=0.74)
     d = ImageDraw.Draw(img, "RGBA")
     pill(d, (dp(34), y + dp(22), dp(86), y + dp(74)), 22, (91, 216, 245, 40),
@@ -482,7 +494,7 @@ def screen_settings():
     chevron(d, W - dp(40), y + dp(48), 14, TEXT_3, "right")
 
     y = dp(220)
-    section_header(d, dp(24), y, "Widgets")
+    section_header(d, dp(30), y, "Widgets", on_backdrop=True, img=img)
     y = dp(240)
     glass(img, (dp(16), y, W - dp(16), y + dp(112)), radius=24, tint=0.70)
     d = ImageDraw.Draw(img, "RGBA")
@@ -494,7 +506,7 @@ def screen_settings():
     text(d, (dp(34), y + dp(90)), "Battery · Optimized — Android may delay a refresh", 9, TEXT_3)
 
     y = dp(372)
-    section_header(d, dp(24), y, "Notifications")
+    section_header(d, dp(30), y, "Notifications", on_backdrop=True, img=img)
     y = dp(392)
     glass(img, (dp(16), y, W - dp(16), y + dp(176)), radius=24, tint=0.70)
     d = ImageDraw.Draw(img, "RGBA")
@@ -514,7 +526,7 @@ def screen_settings():
     text(d, (dp(34), y + dp(158)), "Off by default — in many cities they'd fire daily.", 8, TEXT_3)
 
     y = dp(588)
-    section_header(d, dp(24), y, "Data & about")
+    section_header(d, dp(30), y, "Data & about", on_backdrop=True, img=img)
     y = dp(608)
     glass(img, (dp(16), y, W - dp(16), y + dp(72)), radius=24, tint=0.70)
     d = ImageDraw.Draw(img, "RGBA")
@@ -534,8 +546,10 @@ def screen_search():
     img = sky("day")
     d = ImageDraw.Draw(img, "RGBA")
     status_bar(img)
-    text(d, (dp(24), dp(56)), "Search", 22, TEXT, bold=True)
-    y = dp(100)
+    glass(img, (dp(16), dp(44), W - dp(16), dp(96)), radius=20, tint=0.80)
+    d = ImageDraw.Draw(img, "RGBA")
+    text(d, (dp(34), dp(56)), "Search", 22, TEXT, bold=True)
+    y = dp(116)
     glass(img, (dp(16), y, W - dp(16), y + dp(52)), radius=26, tint=0.80)
     d = ImageDraw.Draw(img, "RGBA")
     d.ellipse([dp(36), y + dp(18), dp(50), y + dp(32)], outline=TEXT_3, width=dp(1.6))
@@ -543,7 +557,7 @@ def screen_search():
     text(d, (dp(66), y + dp(15)), "Search a city", 13, TEXT_3)
 
     y += dp(72)
-    section_header(d, dp(24), y, "Recent")
+    section_header(d, dp(30), y, "Recent", on_backdrop=True, img=img)
     y += dp(22)
     glass(img, (dp(16), y, W - dp(16), y + dp(150)), radius=24, tint=0.70)
     d = ImageDraw.Draw(img, "RGBA")
@@ -556,7 +570,7 @@ def screen_search():
         text(d, (dp(66), ry + dp(18)), region, 9, TEXT_3)
         text(d, (W - dp(34), ry + dp(2)), f"{temp}°", 18, TEXT, anchor="ra", bold=True)
     y += dp(170)
-    section_header(d, dp(24), y, "Popular")
+    section_header(d, dp(30), y, "Popular", on_backdrop=True, img=img)
     y += dp(22)
     chips = ["Gulmarg", "Pahalgam", "Jammu", "Katua"]
     cx, cy = dp(20), y
@@ -579,8 +593,10 @@ def screen_saved():
     img = sky("dusk")
     d = ImageDraw.Draw(img, "RGBA")
     status_bar(img)
-    text(d, (dp(24), dp(56)), "Saved Cities", 22, TEXT, bold=True)
-    text(d, (dp(24), dp(86)), "Three places, always current", 11, TEXT_3)
+    glass(img, (dp(16), dp(44), W - dp(16), dp(112)), radius=20, tint=0.80)
+    d = ImageDraw.Draw(img, "RGBA")
+    text(d, (dp(34), dp(54)), "Saved Cities", 22, TEXT, bold=True)
+    text(d, (dp(34), dp(84)), "Three places, always current", 11, TEXT_3)
     icon_round(d, W - dp(34), dp(70), dp(18), (*CYAN, 40), (*CYAN, 140))
     text(d, (W - dp(34), dp(68)), "+", 16, CYAN_SOFT, anchor="mm", bold=True)
 

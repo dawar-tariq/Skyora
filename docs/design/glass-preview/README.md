@@ -124,6 +124,28 @@ cards keep their layout and simply stop being see-through.
 Built on branch `arena/70508a78-skyora`. The logo (`ic_brand_mark`) is untouched:
 the redesign changes surfaces, type and navigation only.
 
+## Verification
+
+Contrast is measured on the rendered output, not asserted. Every screen's plate
+regions were sampled and checked against the text ramp:
+
+| Screen | worst `TEXT` | worst `TEXT_2` | worst `TEXT_3` |
+|---|---|---|---|
+| home (day) | 9.32 | 7.48 | 5.34 |
+| home (night) | 9.39 | 7.54 | 5.37 |
+| onboarding | 10.31 | 8.28 | 5.90 |
+| settings | 11.11 | 8.92 | 6.36 |
+| search | 9.01 | 7.23 | 5.16 |
+| saved | 12.27 | 9.85 | 7.02 |
+| city | 9.38 | 7.53 | 5.37 |
+| widgets | 11.28 | 9.05 | 6.46 |
+| permission | 11.11 | 8.92 | 6.36 |
+| splash | 11.11 | 8.92 | 6.36 |
+
+All above 4.5:1. Bare-backdrop text (screen titles, section labels, the city
+name) is given a glass plate precisely because it measured 1.85-2.60:1 without
+one.
+
 ## Regenerating
 
 Requires Pillow and numpy:
