@@ -30,6 +30,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Air
 import androidx.compose.material.icons.outlined.ChevronRight
 import androidx.compose.material.icons.outlined.DeleteSweep
 import androidx.compose.material.icons.outlined.History
@@ -375,6 +376,15 @@ fun SettingsScreen(
                             modifier = Modifier.fillMaxWidth(),
                         )
                     }
+                    SkyoraDivider(modifier = Modifier.padding(vertical = SkyoraSpacing.xxs))
+                    SettingsSwitchRow(
+                        icon = Icons.Outlined.Air,
+                        title = stringResource(R.string.settings_notif_aqi),
+                        description = stringResource(R.string.settings_notif_aqi_desc),
+                        checked = state.notifications.airQualityAlertsEnabled,
+                        enabled = enabled,
+                        onCheckedChange = viewModel::setAirQualityAlertsEnabled,
+                    )
                     SkyoraDivider(modifier = Modifier.padding(vertical = SkyoraSpacing.xxs))
                     SettingsValueRow(
                         icon = Icons.Outlined.Place,

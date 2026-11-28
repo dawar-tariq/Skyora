@@ -10,6 +10,7 @@ import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import com.skyora.weather.domain.model.Location
 import com.skyora.weather.domain.model.NotificationSettings
+import com.skyora.weather.work.AirQualityCheckWorker
 import com.skyora.weather.work.DailyForecastWorker
 import com.skyora.weather.work.RainCheckWorker
 import java.time.Duration
@@ -28,7 +29,7 @@ import java.util.concurrent.TimeUnit
  *    because it must fire at a user-chosen wall-clock time. Android may still
  *    delay it; the notification itself always contains the forecast valid at
  *    delivery.
- *  - Rain checks are periodic (30 min) because WorkManager's minimum periodic
+ *  - Rain and air-quality checks are periodic (30 min) because WorkManager's minimum periodic
  *    interval is 15 minutes and sub-minute precision is not promised by Android.
  *  - WorkManager persists across reboots, so no BOOT_COMPLETED receiver is
  *    needed, and no exact-alarm permission is requested.
@@ -37,6 +38,7 @@ object NotificationScheduler {
 
     private const val UNIQUE_DAILY = "skyora_daily_forecast"
     private const val UNIQUE_RAIN = "skyora_rain_check"
+    private const val UNIQUE_AIR_QUALITY = "skyora_air_quality_check"
 
     /**
      * [zone] is the *city's* zone, so "07:00" means 07:00 where the forecast
@@ -59,6 +61,14 @@ object NotificationScheduler {
             scheduleRainChecks(context)
         } else {
             WorkManager.getInstance(context).cancelUniqueWork(UNIQUE_RAIN)
+        }
+
+        // A separate unique name: turning rain alerts off must not silence
+        // air-quality alerts, and vice versa.
+        if (settings.airQualityAlertsEnabled) {
+            scheduleAirQualityChecks(context)
+        } else {
+            WorkManager.getInstance(context).cancelUniqueWork(UNIQUE_AIR_QUALITY)
         }
     }
 
@@ -93,6 +103,19 @@ object NotificationScheduler {
             .build()
         WorkManager.getInstance(context).enqueueUniquePeriodicWork(
             UNIQUE_RAIN,
+            ExistingPeriodicWorkPolicy.UPDATE,
+            work,
+        )
+    }
+
+    private fun scheduleAirQualityChecks(context: Context) {
+        val work = PeriodicWorkRequestBuilder<AirQualityCheckWorker>(30, TimeUnit.MINUTES)
+            .setConstraints(
+                Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build(),
+            )
+            .build()
+        WorkManager.getInstance(context).enqueueUniquePeriodicWork(
+            UNIQUE_AIR_QUALITY,
             ExistingPeriodicWorkPolicy.UPDATE,
             work,
         )

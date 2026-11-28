@@ -1,5 +1,6 @@
 package com.skyora.weather.domain.repository
 
+import com.skyora.weather.domain.air.AirQuality
 import com.skyora.weather.domain.model.DeviceLocationResult
 import com.skyora.weather.domain.model.Location
 import com.skyora.weather.domain.model.MoveDirection
@@ -30,6 +31,25 @@ interface WeatherRepository {
 sealed interface CitySearchResult {
     data class Success(val locations: List<Location>) : CitySearchResult
     data class Failure(val error: WeatherError) : CitySearchResult
+}
+
+/**
+ * Air quality for a location, kept separate from [WeatherRepository] on purpose:
+ * a CAMS outage must not surface as a weather error.
+ */
+interface AirQualityRepository {
+    /** Emits the stored reading for a location, or `null` when there is none. */
+    fun observe(locationId: String): Flow<AirQuality?>
+
+    suspend fun cached(locationId: String): AirQuality?
+
+    /**
+     * Fetches a reading, falling back to the last stored one on any failure.
+     * Returns `null` only when nothing has ever been stored for that location.
+     */
+    suspend fun load(location: Location, forceRefresh: Boolean = false): AirQuality?
+
+    suspend fun clearCache()
 }
 
 interface GeocodingRepository {
@@ -67,6 +87,8 @@ interface PreferencesRepository {
     suspend fun setRainAlertsEnabled(enabled: Boolean)
 
     suspend fun setRainThresholdPercent(percent: Int)
+
+    suspend fun setAirQualityAlertsEnabled(enabled: Boolean)
 
     suspend fun setNotificationLocation(location: Location?)
 

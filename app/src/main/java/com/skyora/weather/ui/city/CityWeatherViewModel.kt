@@ -9,12 +9,14 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import com.skyora.weather.R
 import com.skyora.weather.core.network.NetworkMonitor
 import com.skyora.weather.di.AppContainer
+import com.skyora.weather.domain.air.AirQuality
 import com.skyora.weather.domain.model.Location
 import com.skyora.weather.domain.model.SavedCity
 import com.skyora.weather.domain.model.TemperatureUnit
 import com.skyora.weather.domain.model.WeatherError
 import com.skyora.weather.domain.model.WeatherResult
 import com.skyora.weather.domain.model.WeatherSnapshot
+import com.skyora.weather.domain.repository.AirQualityRepository
 import com.skyora.weather.domain.repository.PreferencesRepository
 import com.skyora.weather.domain.repository.SavedCitiesRepository
 import com.skyora.weather.domain.repository.WeatherRepository
@@ -41,6 +43,7 @@ data class CityWeatherUiState(
     val isHomeCity: Boolean = false,
     val unit: TemperatureUnit = TemperatureUnit.CELSIUS,
     val isOnline: Boolean = true,
+    val airQuality: AirQuality? = null,
 ) {
     val showingCachedData: Boolean get() = snapshot != null && error != null
 }
@@ -55,6 +58,7 @@ class CityWeatherViewModel(
     private val preferencesRepository: PreferencesRepository,
     private val savedCitiesRepository: SavedCitiesRepository,
     private val networkMonitor: NetworkMonitor,
+    private val airQualityRepository: AirQualityRepository,
     private val clock: Clock,
 ) : ViewModel() {
 
@@ -72,7 +76,28 @@ class CityWeatherViewModel(
         observeSavedCities()
         observeCachedWeather()
         observeConnectivity()
+        observeAirQuality()
         loadWeather(forceRefresh = false)
+    }
+
+    /**
+     * The same reading Home shows; a failure leaves the card absent rather than
+     * turning into an error banner over the forecast.
+     */
+    private fun observeAirQuality() {
+        viewModelScope.launch {
+            airQualityRepository.observe(location.id).collect { reading ->
+                _state.update { it.copy(airQuality = reading) }
+            }
+        }
+        viewModelScope.launch {
+            airQualityRepository.cached(location.id)?.let { reading ->
+                _state.update { it.copy(airQuality = reading) }
+            }
+            runCatching { airQualityRepository.load(location) }
+                .getOrNull()
+                ?.let { reading -> _state.update { it.copy(airQuality = reading) } }
+        }
     }
 
     private fun observePreferences() {
@@ -185,6 +210,7 @@ class CityWeatherViewModel(
                         preferencesRepository = container.preferencesRepository,
                         savedCitiesRepository = container.savedCitiesRepository,
                         networkMonitor = container.networkMonitor,
+                        airQualityRepository = container.airQualityRepository,
                         clock = container.clock,
                     )
                 }

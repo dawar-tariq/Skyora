@@ -12,11 +12,16 @@ import com.skyora.weather.core.util.encodeForRoute
 import com.skyora.weather.core.util.formatHour
 import com.skyora.weather.core.util.formatTemperature
 import com.skyora.weather.di.AppContainer
+import com.skyora.weather.domain.air.AirQuality
+import com.skyora.weather.domain.model.Location
 import com.skyora.weather.domain.model.HourlyForecast
 import com.skyora.weather.domain.model.SkyMoments
 import com.skyora.weather.domain.model.SkyPhase
 import com.skyora.weather.domain.model.TemperatureUnit
 import com.skyora.weather.domain.model.WeatherSnapshot
+import com.skyora.weather.ui.designsystem.accentColorRes
+import com.skyora.weather.ui.designsystem.adviceRes
+import com.skyora.weather.ui.designsystem.labelRes
 import com.skyora.weather.ui.designsystem.weatherDescriptionRes
 import com.skyora.weather.ui.designsystem.weatherIconRes
 import java.time.Instant
@@ -35,6 +40,7 @@ object SkyoraNotifier {
 
     const val ID_DAILY = 1001
     const val ID_RAIN = 1002
+    const val ID_AIR_QUALITY = 1003
 
     fun canPost(context: Context): Boolean =
         NotificationManagerCompat.from(context).areNotificationsEnabled()
@@ -84,6 +90,60 @@ object SkyoraNotifier {
             .setContentTitle(title)
             .setContentText(text)
             .setStyle(NotificationCompat.BigTextStyle().bigText(text))
+            .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+            .setAutoCancel(true)
+            .build()
+    }
+
+    /**
+     * Air-quality alert for a CPCB band of Poor or worse.
+     *
+     * The title carries the band and the index; the text names the prominent
+     * pollutant and the advice for that band. All of it comes from the reading
+     * the app shows, so a notification can never disagree with the card.
+     */
+    fun airQualityAlert(
+        context: Context,
+        location: Location,
+        airQuality: AirQuality,
+    ): Notification {
+        val locationName = location.name
+        val category = airQuality.category
+        val pollutant = airQuality.prominentPollutant?.let {
+            context.getString(it.labelRes())
+        }
+        val title = context.getString(
+            R.string.notif_aqi_title,
+            locationName,
+            context.getString(category.labelRes()),
+            airQuality.index,
+        )
+        val text = if (pollutant != null) {
+            context.getString(R.string.notif_aqi_text, pollutant, context.getString(category.adviceRes()))
+        } else {
+            context.getString(R.string.notif_aqi_text_no_pollutant, context.getString(category.adviceRes()))
+        }
+
+        val openIntent = Intent(context, MainActivity::class.java).apply {
+            putExtra(MainActivity.EXTRA_LOCATION_PAYLOAD, location.encodeForRoute())
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+        }
+        val contentIntent = PendingIntent.getActivity(
+            context,
+            NotificationChannels.AIR_QUALITY.hashCode(),
+            openIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+
+        return NotificationCompat.Builder(context, NotificationChannels.AIR_QUALITY)
+            .setSmallIcon(R.drawable.ic_stat_weather)
+            .setContentIntent(contentIntent)
+            .setContentTitle(title)
+            .setContentText(text)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(text))
+            .setCategory(CATEGORY_WEATHER)
+            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+            .setColor(context.getColor(category.accentColorRes()))
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
             .setAutoCancel(true)
             .build()

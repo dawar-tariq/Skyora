@@ -60,6 +60,10 @@ class OnboardingViewModel(
         viewModelScope.launch { preferencesRepository.setRainAlertsEnabled(enabled) }
     }
 
+    fun setAirQualityAlertsEnabled(enabled: Boolean) {
+        viewModelScope.launch { preferencesRepository.setAirQualityAlertsEnabled(enabled) }
+    }
+
     fun setRainThreshold(percent: Int) {
         viewModelScope.launch { preferencesRepository.setRainThresholdPercent(percent) }
     }
@@ -88,9 +92,11 @@ data class OnboardingNotificationState(
     val rainAlertsEnabled: Boolean = false,
     val dailyMinutes: Int = 7 * 60,
     val rainThresholdPercent: Int = 60,
+    val airQualityAlertsEnabled: Boolean = false,
     val cityName: String = "",
 ) {
-    val anyEnabled: Boolean get() = dailyForecastEnabled || rainAlertsEnabled
+    val anyEnabled: Boolean
+        get() = dailyForecastEnabled || rainAlertsEnabled || airQualityAlertsEnabled
 
     /** 7:05 -> "07:05". */
     val timeLabel: String get() = "%02d:%02d".format(dailyMinutes / 60, dailyMinutes % 60)
@@ -102,5 +108,6 @@ private fun UserPreferences.toOnboardingState(): OnboardingNotificationState =
         rainAlertsEnabled = notifications.rainAlertsEnabled,
         dailyMinutes = notifications.dailyForecastMinutes,
         rainThresholdPercent = notifications.rainThresholdPercent,
+        airQualityAlertsEnabled = notifications.airQualityAlertsEnabled,
         cityName = (notifications.notificationLocation ?: selectedLocation).name,
     )

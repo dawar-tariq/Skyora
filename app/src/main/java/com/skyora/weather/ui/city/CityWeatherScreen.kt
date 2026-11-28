@@ -223,6 +223,7 @@ fun CityWeatherScreen(container: AppContainer, location: Location?, onBack: () -
                                     onToggleSaved = { viewModel.toggleSaved(state.location.name) },
                                     onAttributionClick = { showAttribution = true },
                                     isStale = state.error != null,
+                                    airQuality = state.airQuality,
                                 )
                             }
                             if (!state.isHomeCity) {
