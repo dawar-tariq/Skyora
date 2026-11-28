@@ -629,10 +629,14 @@ def screen_city():
     d = ImageDraw.Draw(img, "RGBA")
     status_bar(img)
     chevron(d, dp(34), dp(78), 16, TEXT_2)
-    text(d, (dp(54), dp(62)), "Leh", 20, TEXT, bold=True)
-    text(d, (dp(54), dp(88)), "Ladakh, India", 10, TEXT_3)
+    # Title plate, matching the app: the city name sits over the brightest part
+    # of the day sky, where it measured 2.6:1 on the bare backdrop.
+    glass(img, (dp(52), dp(50), W - dp(16), dp(110)), radius=24, tint=0.80)
+    d = ImageDraw.Draw(img, "RGBA")
+    text(d, (dp(68), dp(60)), "Leh", 20, TEXT, bold=True)
+    text(d, (dp(68), dp(86)), "Ladakh, India", 10, TEXT_3)
 
-    hy0 = dp(118)
+    hy0 = dp(122)
     glass(img, (dp(16), hy0, W - dp(16), hy0 + dp(196)), radius=30, tint=0.74, blur=26)
     d = ImageDraw.Draw(img, "RGBA")
     text(d, (dp(38), hy0 + dp(24)), "CLEAR SKY", 10, CYAN_SOFT, bold=True)
@@ -647,27 +651,28 @@ def screen_city():
     pill(d, (W - dp(160), hy0 + dp(146), W - dp(38), hy0 + dp(174)), 14, (255, 255, 255, 12), outline=(190, 224, 255, 50))
     text(d, (W - dp(99), hy0 + dp(160)), "Set as home", 9, CYAN_SOFT, anchor="mm")
 
+    # Section headers live inside their cards in the app, so they are drawn
+    # inside the card here too rather than on the bare sky.
     y = hy0 + dp(214)
-    section_header(d, dp(24), y, "Next 24 hours", "Details")
-    y += dp(24)
-    glass(img, (dp(16), y, W - dp(16), y + dp(108)), radius=26, tint=0.70)
+    glass(img, (dp(16), y, W - dp(16), y + dp(132)), radius=26, tint=0.70)
     d = ImageDraw.Draw(img, "RGBA")
+    text(d, (dp(38), y + dp(16)), "NEXT 24 HOURS", 11, TEXT_3, bold=True)
+    text(d, (W - dp(38), y + dp(16)), "Details", 11, CYAN, anchor="ra")
     for i, (h, t) in enumerate([("Now", "18°"), ("17", "17°"), ("18", "15°"), ("19", "13°"), ("20", "11°")]):
         cx = dp(52) + i * dp(66)
-        text(d, (cx, y + dp(22)), h, 10, TEXT_3, anchor="ma")
-        dot(d, cx, y + dp(50), dp(5), (255, 206, 122, 220) if i < 3 else (200, 225, 245, 110))
-        text(d, (cx, y + dp(62)), t, 12, TEXT, anchor="ma")
+        text(d, (cx, y + dp(46)), h, 10, TEXT_3, anchor="ma")
+        dot(d, cx, y + dp(74), dp(5), (255, 206, 122, 220) if i < 3 else (200, 225, 245, 110))
+        text(d, (cx, y + dp(86)), t, 12, TEXT, anchor="ma")
 
-    y += dp(128)
-    section_header(d, dp(24), y, "7-day outlook")
-    y += dp(24)
-    glass(img, (dp(16), y, W - dp(16), y + dp(166)), radius=26, tint=0.70)
+    y += dp(148)
+    glass(img, (dp(16), y, W - dp(16), y + dp(190)), radius=26, tint=0.70)
     d = ImageDraw.Draw(img, "RGBA")
+    text(d, (dp(38), y + dp(16)), "7-DAY OUTLOOK", 11, TEXT_3, bold=True)
     days = [("Today", "Clear", 21, 6), ("Thu", "Sunny", 20, 5), ("Fri", "Cloudy", 16, 4),
             ("Sat", "Snow", 9, -1), ("Sun", "Clear", 12, 0)]
     for i, (day, cond, hi, lo) in enumerate(days):
-        ry = y + dp(15) + i * dp(30)
-        text(d, (dp(34), ry), day, 11, TEXT if i == 0 else TEXT_2)
+        ry = y + dp(40) + i * dp(30)
+        text(d, (dp(38), ry), day, 11, TEXT if i == 0 else TEXT_2)
         text(d, (dp(110), ry), cond, 10, TEXT_3)
         # range bar
         bx0, bx1 = dp(210), W - dp(96)

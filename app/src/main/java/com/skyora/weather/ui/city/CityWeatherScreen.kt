@@ -57,6 +57,10 @@ import com.skyora.weather.ui.designsystem.SkyoraStatePanel
 import com.skyora.weather.ui.designsystem.SkyoraStatusChip
 import com.skyora.weather.ui.designsystem.SkyoraTopBar
 import com.skyora.weather.ui.designsystem.WeatherErrorState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import com.skyora.weather.ui.designsystem.GlassSurface
+import com.skyora.weather.ui.theme.SkyoraGlass
+import com.skyora.weather.ui.theme.SkyoraRadius
 import com.skyora.weather.ui.theme.SkyoraColors
 import com.skyora.weather.ui.theme.SkyoraSpacing
 import com.skyora.weather.ui.weather.CachedWeatherBanner
@@ -171,30 +175,44 @@ fun CityWeatherScreen(container: AppContainer, location: Location?, onBack: () -
                     verticalArrangement = Arrangement.spacedBy(SkyoraSpacing.lg),
                 ) {
                     item(key = "title") {
-                        Column(modifier = Modifier.fillMaxWidth()) {
-                            Text(
-                                text = state.location.name,
-                                style = MaterialTheme.typography.headlineLarge,
-                                color = SkyoraColors.TextPrimary,
-                                maxLines = 2,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                            val subtitle = state.location.subtitle
-                            if (subtitle.isNotBlank()) {
-                                Spacer(Modifier.height(2.dp))
+                        // The city name sits over the brightest part of the day
+                        // sky, where it measured 2.6:1 on the bare backdrop.
+                        // A glass plate carries it, as on the home header.
+                        GlassSurface(
+                            modifier = Modifier.fillMaxWidth(),
+                            level = SkyoraGlass.SHEET,
+                            shape = RoundedCornerShape(SkyoraRadius.card),
+                        ) {
+                            Column(
+                                modifier = Modifier.padding(
+                                    horizontal = SkyoraSpacing.md,
+                                    vertical = SkyoraSpacing.sm,
+                                ),
+                            ) {
                                 Text(
-                                    text = subtitle,
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = SkyoraColors.TextSecondary,
+                                    text = state.location.name,
+                                    style = MaterialTheme.typography.headlineLarge,
+                                    color = SkyoraColors.TextPrimary,
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis,
                                 )
-                            }
-                            Spacer(Modifier.height(SkyoraSpacing.sm))
-                            Row(horizontalArrangement = Arrangement.spacedBy(SkyoraSpacing.xs)) {
-                                if (state.isHomeCity) {
-                                    SkyoraStatusChip(text = stringResource(R.string.city_home_label))
+                                val subtitle = state.location.subtitle
+                                if (subtitle.isNotBlank()) {
+                                    Spacer(Modifier.height(2.dp))
+                                    Text(
+                                        text = subtitle,
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = SkyoraColors.TextSecondary,
+                                    )
                                 }
-                                if (state.location.isDeviceLocation) {
-                                    SkyoraStatusChip(text = stringResource(R.string.city_device_location_badge))
+                                Spacer(Modifier.height(SkyoraSpacing.sm))
+                                Row(horizontalArrangement = Arrangement.spacedBy(SkyoraSpacing.xs)) {
+                                    if (state.isHomeCity) {
+                                        SkyoraStatusChip(text = stringResource(R.string.city_home_label))
+                                    }
+                                    if (state.location.isDeviceLocation) {
+                                        SkyoraStatusChip(text = stringResource(R.string.city_device_location_badge))
+                                    }
                                 }
                             }
                         }

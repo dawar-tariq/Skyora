@@ -86,19 +86,21 @@ The brightest daylight sky stop is `#88949C` (overcast day); at a 10% tint the
 tertiary text colour lands at **2.89:1** — it looks like glass and fails WCAG AA.
 
 Solving for the least tint that keeps every card above 4.5:1 puts the floor at a
-**72% navy body**, i.e. 28% of the sky showing through. That is what shipped:
+**70% navy body**, i.e. 30% of the sky showing through. That is what shipped:
 
 | Level | Body alpha | Sky visible | Worst-case `TEXT_3` |
 |---|---|---|---|
-| resting | 0.72 | 28% | 5.22:1 |
-| raised | 0.78 | 22% | 6.07:1 |
-| sheet | 0.84 | 16% | 7.02:1 |
+| resting | 0.70 | 30% | 4.67:1 |
+| raised | 0.74 | 26% | 5.20:1 |
+| sheet | 0.80 | 20% | 6.15:1 |
 
-Worst case is measured across every daylight, dawn and dusk sky stop in
-`SkyPalettes.kt`, including the sun bloom composited at 35% over the brightest
-eight. The 0.72 floor came from sweeping the alpha ramp: 0.70 passes at 4.93:1
-but with almost no margin, and 0.66 falls to 4.43:1 — below AA. 0.72 keeps every
-card comfortably above the threshold across the whole palette.
+Worst case is measured across every daylight sky stop in `SkyPalettes.kt` with
+the sun bloom composited over them (the bloom is decisive: it brightens the
+backdrop behind the card). Sweeping the ramp with the glow included: 0.68
+lands at 4.39:1 — below AA — and 0.70 at 4.67:1. So 0.70 is the glassiest
+value that passes, and it is the resting level. An earlier solve that ignored
+the bloom produced 0.72/0.78/0.84; those numbers are superseded by the table
+above.
 
 The glass still reads as glass — the sky shifts through it as the day moves —
 but it is calibrated against the app's real palette instead of a mock-up.
