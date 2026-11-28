@@ -13,7 +13,7 @@ A native Android weather app built with Kotlin, Jetpack Compose and Material 3. 
 | Source | 113 Kotlin sources (99 app + 14 test), 9 screens, 527 strings, 20 weather-icon vectors |
 | Android build | **Verified on GitHub Actions** (ubuntu-latest, JDK 17, Android SDK 35): `testDebugUnitTest` and `assembleDebug` both pass (run [39605163444](https://github.com/dawar-tariq/Skyora/actions/runs/39605163444)). |
 | APK | Built by CI and published to [Releases](https://github.com/dawar-tariq/Skyora/releases/latest) (debug-signed, installable). |
-| Unit tests | **137 JVM tests, 0 failures**, executed by CI (`unit-tests` commit status carries the count). |
+| Unit tests | **138 JVM tests, 0 failures**, executed by CI (`unit-tests` commit status carries the count). |
 | Widgets | 2x2 compact and 4x2 forecast home-screen widgets with per-widget city selection, 30-minute background refresh, a built-in reliability page and an in-context nudge when refresh actually stalls. |
 | Air quality | Indian AQI (CPCB scale) computed from CAMS concentrations, with its own Home card and opt-in Poor-or-worse alerts. |
 | Notifications | Local WorkManager-scheduled daily summary, rain and air-quality alerts (not remote push). Severe-weather alerts are explicitly unavailable rather than fabricated. |
@@ -94,7 +94,7 @@ Still deliberately absent: `ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS`, any au
 | Card | Own card on Home and the city screen: guard dial, CPCB band, one-line advice, six-band strip, prominent pollutant, concentrations (µg/m³, CO in mg/m³), reading time. A reading older than three hours is shown with its time instead of being passed off as current | `ui/weather/AirQualityCard.kt`, `WeatherSections.kt` |
 | Alerts | Opt-in switch in Settings and onboarding. Notifies on **Poor or worse** only, at most once per location/band/hour, never for a reading older than three hours; own notification channel and its own 30-minute unique work, so it neither spams nor cancels rain alerts | `work/AirQualityCheckWorker.kt`, `domain/air/AqiAlertPolicy.kt`, `notifications/*` |
 | Honesty | The card says the index is *calculated* from CAMS data with the CPCB scale and is not an official CPCB station reading; the attribution dialog now credits CAMS | strings, `Dialogs.kt` |
-| Tests | 20 new: every band boundary, per-pollutant breakpoints (PM10 ≠ PM2.5), interpolation mid-band, missing/negative/NaN values, prominent-pollutant selection, clamping, plus alert restraint (Moderate silent, stale silent, dedupe, worsening re-alerts) | `IndianAqiTest.kt`, `AqiAlertPolicyTest.kt` |
+| Tests | 21 new: every band boundary, per-pollutant breakpoints (PM10 ≠ PM2.5), interpolation mid-band, missing/negative/NaN values, prominent-pollutant selection, clamping, plus alert restraint (Moderate silent, stale silent, dedupe, worsening re-alerts) | `IndianAqiTest.kt`, `AqiAlertPolicyTest.kt` |
 
 ## Get the app
 
