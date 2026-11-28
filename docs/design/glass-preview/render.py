@@ -245,21 +245,24 @@ def screen_home(phase="day", aqi=True):
     d = ImageDraw.Draw(img, "RGBA")
     status_bar(img)
 
-    # header
-    text(d, (dp(24), dp(56)), "Srinagar", 20, TEXT, bold=True)
+    # header, on its own glass plate (matches HomeHeader in HomeScreen.kt):
+    # over a bright day sky the city name measured 2.6:1 on bare backdrop.
     night = phase == "night"
     stamp = "21:40" if night else "14:02"
-    text(d, (dp(24), dp(82)), f"Updated just now · {stamp}", 11, TEXT_3)
-    glass(img, (W - dp(112), dp(52), W - dp(64), dp(100)), radius=24, tint=0.74)
-    glass(img, (W - dp(56), dp(52), W - dp(8), dp(100)), radius=24, tint=0.74)
+    glass(img, (dp(16), dp(42), W - dp(16), dp(112)), radius=24, tint=0.80)
     d = ImageDraw.Draw(img, "RGBA")
-    d.ellipse([W - dp(96), dp(68), W - dp(84), dp(80)], outline=CYAN_SOFT, width=dp(1.6))
-    d.line([(W - dp(86), dp(78)), (W - dp(80), dp(84))], fill=CYAN_SOFT, width=dp(1.6))
-    d.ellipse([W - dp(38), dp(68), W - dp(26), dp(80)], outline=CYAN_SOFT, width=dp(1.6))
-    dot(d, W - dp(31), dp(74), dp(2), CYAN_SOFT)
+    text(d, (dp(32), dp(52)), "Srinagar", 20, TEXT, bold=True)
+    text(d, (dp(32), dp(78)), f"Updated just now · {stamp}", 11, TEXT_3)
+    glass(img, (W - dp(100), dp(60), W - dp(58), dp(102)), radius=21, tint=0.70)
+    glass(img, (W - dp(52), dp(60), W - dp(10), dp(102)), radius=21, tint=0.70)
+    d = ImageDraw.Draw(img, "RGBA")
+    d.ellipse([W - dp(88), dp(74), W - dp(76), dp(86)], outline=CYAN_SOFT, width=dp(1.6))
+    d.line([(W - dp(78), dp(84)), (W - dp(72), dp(90))], fill=CYAN_SOFT, width=dp(1.6))
+    d.ellipse([W - dp(40), dp(74), W - dp(28), dp(86)], outline=CYAN_SOFT, width=dp(1.6))
+    dot(d, W - dp(34), dp(80), dp(2), CYAN_SOFT)
 
     # ---- vertical rhythm, in dp, ending above the floating nav bar (696) ----
-    hy0, hh = 112, 224            # hero
+    hy0, hh = 124, 216            # hero, clear of the header plate
     glass(img, (dp(16), dp(hy0), W - dp(16), dp(hy0 + hh)), radius=30, tint=0.74, blur=26)
     d = ImageDraw.Draw(img, "RGBA")
     text(d, (dp(38), dp(hy0 + 24)), "PARTLY CLOUDY", 11, CYAN_SOFT, bold=True)
@@ -783,7 +786,7 @@ def spec_sheet():
     d = ImageDraw.Draw(img, "RGBA")
     status_bar(img)
     text(d, (dp(24), dp(52)), "SKYORA", 22, TEXT, bold=True)
-    text(d, (dp(24), dp(84)), "Glass system · proposal", 11, CYAN)
+    text(d, (dp(24), dp(84)), "Glass system · as built", 11, CYAN)
     text(d, (dp(24), dp(102)), "Additive: no feature, screen or setting is removed.", 8.5, TEXT_3)
 
     # 1 layers
@@ -792,10 +795,10 @@ def spec_sheet():
     glass(img, (dp(16), y + dp(18), W - dp(16), y + dp(136)), radius=22, tint=0.74)
     d = ImageDraw.Draw(img, "RGBA")
     steps = [("Backdrop", "sky gradient + sun/moon bloom, live"),
-             ("Blur", "18–24 dp, sampled once per screen"),
-             ("Tint", "navy 10–18%, keeps text contrast"),
-             ("Specular", "2 dp white top edge, 58 → 0"),
-             ("Hairline", "1 px, white 18%")]
+             ("Body", "midnight 70–80%, 20–30% sky visible"),
+             ("Specular", "white top edge, 58 → 0 by 42%"),
+             ("Hairline", "1 px, white 18%"),
+             ("No blur", "procedural sky needs none")]
     for i, (a, b) in enumerate(steps):
         ry = y + dp(30) + i * dp(21)
         pill(d, (dp(34), ry + dp(2), dp(50), ry + dp(12)), 5, (91, 216, 245, 45))
@@ -806,7 +809,7 @@ def spec_sheet():
     # 2 elevation
     y = dp(280)
     text(d, (dp(24), y), "2 · ELEVATION", 9, TEXT_3, bold=True)
-    for i, (label, tint, blur_) in enumerate([("rest 10%", 0.10, 18), ("raised 14%", 0.14, 22), ("sheet 18%", 0.18, 26)]):
+    for i, (label, tint, blur_) in enumerate([("rest 70%", 0.70, 18), ("raised 74%", 0.74, 22), ("sheet 80%", 0.80, 26)]):
         x0 = dp(16) + i * dp(116)
         glass(img, (x0, y + dp(16), x0 + dp(106), y + dp(76)), radius=20, tint=tint, blur=blur_)
         d = ImageDraw.Draw(img, "RGBA")
@@ -841,14 +844,14 @@ def spec_sheet():
     glass(img, (dp(16), y + dp(16), W - dp(16), y + dp(84)), radius=20, tint=0.70)
     d = ImageDraw.Draw(img, "RGBA")
     text(d, (dp(34), y + dp(28)), "Cards lift 1 dp and brighten on press (180 ms).", 9, TEXT_2)
-    text(d, (dp(34), y + dp(44)), "One blurred backdrop per screen, not one per card.", 9, TEXT_2)
-    text(d, (dp(34), y + dp(62)), "Honours 'Remove animations'; falls back to flat navy.", 9, CYAN_SOFT)
+    text(d, (dp(34), y + dp(44)), "No blur pass: the procedural sky is already smooth.", 9, TEXT_2)
+    text(d, (dp(34), y + dp(62)), "Remove animations + high contrast flatten it to navy.", 9, CYAN_SOFT)
 
     y = dp(682)
     text(d, (dp(24), y), "6 · WHAT DOES NOT CHANGE", 9, TEXT_3, bold=True)
     text(d, (dp(24), y + dp(18)), "Same data, screens and honesty rules — AQI still labelled", 8.5, TEXT_2)
     text(d, (dp(24), y + dp(32)), "as calculated, no fake alerts, no new permissions.", 8.5, TEXT_2)
-    text(d, (dp(24), y + dp(50)), "Text ramp measured on rendered cards: 8.3 / 6.7 / 4.7 : 1.", 8.5, CYAN_SOFT)
+    text(d, (dp(24), y + dp(50)), "TEXT_3 worst case 4.67:1 over every day sky stop.", 8.5, CYAN_SOFT)
     home_indicator(img)
     return img
 

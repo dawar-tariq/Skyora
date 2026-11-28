@@ -21,6 +21,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.skyora.weather.ui.theme.LocalReducedTransparency
 import com.skyora.weather.ui.theme.SkyoraColors
 import com.skyora.weather.ui.theme.SkyoraGlass
 import com.skyora.weather.ui.theme.SkyoraRadius
@@ -59,14 +60,37 @@ fun SkyoraCard(
     )
 }
 
+/**
+ * A section title with optional trailing action.
+ *
+ * [onBackdrop] must be true when the header is drawn straight onto the sky
+ * rather than inside a card. The daylight palette is bright enough that white
+ * text on the bare backdrop measured 1.85:1, so those headers get a subtle
+ * glass plate of their own. Headers inside a card leave it off.
+ */
 @Composable
 fun SkyoraSectionHeader(
     title: String,
     modifier: Modifier = Modifier,
+    onBackdrop: Boolean = false,
     trailing: @Composable (RowScope.() -> Unit)? = null,
 ) {
     Row(
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier
+            .fillMaxWidth()
+            .then(
+                if (onBackdrop) {
+                    Modifier
+                        .clip(RoundedCornerShape(14.dp))
+                        .glassFill(
+                            reduced = LocalReducedTransparency.current,
+                            level = SkyoraGlass.SHEET,
+                        )
+                        .padding(horizontal = 12.dp, vertical = 8.dp)
+                } else {
+                    Modifier
+                },
+            ),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(

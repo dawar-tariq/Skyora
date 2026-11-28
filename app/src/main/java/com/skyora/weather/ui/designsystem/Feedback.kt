@@ -347,6 +347,13 @@ fun SkyoraTopBar(
     }
 }
 
+/**
+ * The title block at the top of a pushed or top-level screen.
+ *
+ * [onBackdrop] gives the title its own glass plate. It defaults to true because
+ * every caller draws this straight onto the sky, and the daylight palette is
+ * bright enough that a large white title on the bare backdrop is hard to read.
+ */
 @Composable
 fun ScreenHeader(
     title: String,
@@ -354,9 +361,26 @@ fun ScreenHeader(
     modifier: Modifier = Modifier,
     onBack: (() -> Unit)? = null,
     backDescription: String = stringResource(R.string.cd_back),
+    onBackdrop: Boolean = true,
     actions: @Composable (() -> Unit)? = null,
 ) {
-    Column(modifier = modifier.fillMaxWidth()) {
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .then(
+                if (onBackdrop) {
+                    Modifier
+                        .clip(RoundedCornerShape(20.dp))
+                        .glassFill(
+                            reduced = LocalReducedTransparency.current,
+                            level = SkyoraGlass.SHEET,
+                        )
+                        .padding(horizontal = 14.dp, vertical = 12.dp)
+                } else {
+                    Modifier
+                },
+            ),
+    ) {
         if (onBack != null) {
             Row(
                 modifier = Modifier.fillMaxWidth(),

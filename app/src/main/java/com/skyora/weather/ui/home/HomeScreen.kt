@@ -375,6 +375,8 @@ private fun HomeHeader(
         shape = RoundedCornerShape(SkyoraRadius.card),
     ) {
         Column(
+            // 12dp vertical padding keeps the 46dp icon buttons fully inside
+            // the plate's rounded corners instead of clipping its edge.
             modifier = Modifier.padding(
                 horizontal = SkyoraSpacing.md,
                 vertical = SkyoraSpacing.sm,

@@ -205,6 +205,7 @@ fun SearchScreen(
                         item(key = "results-header") {
                             SkyoraSectionHeader(
                                 title = stringResource(R.string.search_results),
+                                onBackdrop = true,
                                 trailing = {
                                     Text(
                                         text = stringResource(R.string.search_result_count, state.results.size),
@@ -395,6 +396,7 @@ private fun BrowseContent(
 
         SkyoraSectionHeader(
             title = stringResource(R.string.search_recent),
+            onBackdrop = true,
             trailing = {
                 if (recentSearches.isNotEmpty()) {
                     SkyoraTextButton(
@@ -422,7 +424,7 @@ private fun BrowseContent(
             }
         }
 
-        SkyoraSectionHeader(title = stringResource(R.string.search_popular))
+        SkyoraSectionHeader(title = stringResource(R.string.search_popular), onBackdrop = true)
         Column(verticalArrangement = Arrangement.spacedBy(SkyoraSpacing.xs)) {
             DefaultLocations.popular.chunked(2).forEach { row ->
                 Row(horizontalArrangement = Arrangement.spacedBy(SkyoraSpacing.xs)) {
