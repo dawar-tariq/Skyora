@@ -185,9 +185,6 @@ fun SkyoraApp(
                     HomeScreen(
                         container = container,
                         onOpenSearch = { navController.switchTab(SkyoraRoutes.SEARCH) },
-                        // Settings is a tab: switch to it instead of pushing,
-                        // otherwise the back stack grows a second Settings.
-                        onOpenSettings = { navController.switchTab(SkyoraRoutes.SETTINGS) },
                         onChooseCity = {
                             navController.navigate(SkyoraRoutes.SEARCH_PICK) {
                                 launchSingleTop = true

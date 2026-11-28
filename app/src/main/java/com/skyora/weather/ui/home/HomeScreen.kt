@@ -65,6 +65,10 @@ import com.skyora.weather.ui.designsystem.AttributionDialog
 import com.skyora.weather.ui.designsystem.BannerTone
 import com.skyora.weather.ui.designsystem.SkyoraBackdrop
 import com.skyora.weather.ui.designsystem.rememberSkyMoment
+import androidx.compose.foundation.shape.RoundedCornerShape
+import com.skyora.weather.ui.designsystem.GlassSurface
+import com.skyora.weather.ui.theme.SkyoraGlass
+import com.skyora.weather.ui.theme.SkyoraRadius
 import com.skyora.weather.ui.designsystem.SkyoraBanner
 import com.skyora.weather.ui.designsystem.SkyoraIconButton
 import com.skyora.weather.ui.designsystem.SkyoraLoadingRow
@@ -95,7 +99,6 @@ import java.time.ZoneId
 fun HomeScreen(
     container: AppContainer,
     onOpenSearch: () -> Unit,
-    onOpenSettings: () -> Unit,
     onChooseCity: () -> Unit,
     onOpenWidgetReliability: () -> Unit,
 ) {
@@ -217,7 +220,6 @@ fun HomeScreen(
                         localNow = localNow,
                         hasSnapshot = state.snapshot != null,
                         onOpenSearch = onOpenSearch,
-                        onOpenSettings = onOpenSettings,
                         onLocate = ::requestLocation,
                     )
                 }
@@ -362,89 +364,94 @@ private fun HomeHeader(
     localNow: LocalDateTime,
     hasSnapshot: Boolean,
     onOpenSearch: () -> Unit,
-    onOpenSettings: () -> Unit,
     onLocate: () -> Unit,
 ) {
-    Column(modifier = Modifier.fillMaxWidth()) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
+    // The header sits over the brightest part of the day sky, where white text
+    // measured 2.6:1 on bare backdrop. A glass plate carries the city name and
+    // the action buttons so the contrast no longer depends on the hour.
+    GlassSurface(
+        modifier = Modifier.fillMaxWidth(),
+        level = SkyoraGlass.SHEET,
+        shape = RoundedCornerShape(SkyoraRadius.card),
+    ) {
+        Column(
+            modifier = Modifier.padding(
+                horizontal = SkyoraSpacing.md,
+                vertical = SkyoraSpacing.sm,
+            ),
         ) {
-            SkyoraMark(size = 26.dp)
-            Spacer(Modifier.width(SkyoraSpacing.xs))
-            Text(
-                text = stringResource(R.string.brand_wordmark),
-                fontFamily = Manrope,
-                fontWeight = FontWeight.Bold,
-                fontSize = 11.sp,
-                letterSpacing = 3.2.sp,
-                color = SkyoraColors.TextSecondary,
-            )
-            Spacer(Modifier.weight(1f))
-            SkyoraIconButton(
-                icon = Icons.Outlined.Search,
-                contentDescription = stringResource(R.string.cd_search),
-                onClick = onOpenSearch,
-            )
-            Spacer(Modifier.width(SkyoraSpacing.xxs))
-            SkyoraIconButton(
-                icon = Icons.Outlined.MyLocation,
-                contentDescription = stringResource(R.string.cd_use_location),
-                onClick = onLocate,
-                tint = if (state.isLocating) SkyoraColors.Cyan else SkyoraColors.TextPrimary,
-                enabled = !state.isLocating,
-            )
-            Spacer(Modifier.width(SkyoraSpacing.xxs))
-            SkyoraIconButton(
-                icon = Icons.Outlined.Settings,
-                contentDescription = if (state.widgetNeedsAttention) {
-                    stringResource(R.string.cd_settings_widget_attention)
-                } else {
-                    stringResource(R.string.cd_settings)
-                },
-                onClick = onOpenSettings,
-                badge = state.widgetNeedsAttention,
-            )
-        }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                SkyoraMark(size = 26.dp)
+                Spacer(Modifier.width(SkyoraSpacing.xs))
+                Text(
+                    text = stringResource(R.string.brand_wordmark),
+                    fontFamily = Manrope,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 11.sp,
+                    letterSpacing = 3.2.sp,
+                    color = SkyoraColors.TextSecondary,
+                )
+                Spacer(Modifier.weight(1f))
+                SkyoraIconButton(
+                    icon = Icons.Outlined.Search,
+                    contentDescription = stringResource(R.string.cd_search),
+                    onClick = onOpenSearch,
+                )
+                Spacer(Modifier.width(SkyoraSpacing.xxs))
+                SkyoraIconButton(
+                    icon = Icons.Outlined.MyLocation,
+                    contentDescription = stringResource(R.string.cd_use_location),
+                    onClick = onLocate,
+                    tint = if (state.isLocating) SkyoraColors.Cyan else SkyoraColors.TextPrimary,
+                    enabled = !state.isLocating,
+                )
+                // No settings button here: Settings is a bottom-bar tab, and a
+                // second entry point in the header was redundant. widgetNeedsAttention
+                // still drives the in-page banner below.
+            }
 
-        Spacer(Modifier.height(SkyoraSpacing.lg))
+            Spacer(Modifier.height(SkyoraSpacing.lg))
 
-        Text(
-            text = state.location.name,
-            style = MaterialTheme.typography.headlineLarge,
-            color = SkyoraColors.TextPrimary,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-        val subtitle = state.location.subtitle
-        if (subtitle.isNotBlank()) {
-            Spacer(Modifier.height(2.dp))
             Text(
-                text = subtitle,
-                style = MaterialTheme.typography.bodyMedium,
-                color = SkyoraColors.TextSecondary,
+                text = state.location.name,
+                style = MaterialTheme.typography.headlineLarge,
+                color = SkyoraColors.TextPrimary,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-        }
+            val subtitle = state.location.subtitle
+            if (subtitle.isNotBlank()) {
+                Spacer(Modifier.height(2.dp))
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = SkyoraColors.TextSecondary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
 
-        if (!hasSnapshot) {
-            Spacer(Modifier.height(SkyoraSpacing.xs))
-            Text(
-                text = formatDateHeader(localNow) + " · " + formatTimeOfDay(localNow),
-                style = SkyoraTextStyles.SectionLabel,
-                color = SkyoraColors.TextSecondary,
-            )
-        }
+            if (!hasSnapshot) {
+                Spacer(Modifier.height(SkyoraSpacing.xs))
+                Text(
+                    text = formatDateHeader(localNow) + " · " + formatTimeOfDay(localNow),
+                    style = SkyoraTextStyles.SectionLabel,
+                    color = SkyoraColors.TextSecondary,
+                )
+            }
 
-        val chipLabel = when {
-            state.location.isDeviceLocation -> R.string.home_current_location
-            !state.automaticLocationEnabled && state.location.isSamePlaceAs(state.defaultCity) -> R.string.city_home_label
-            else -> null
-        }
-        if (chipLabel != null) {
-            Spacer(Modifier.height(SkyoraSpacing.sm))
-            SkyoraStatusChip(text = stringResource(chipLabel))
+            val chipLabel = when {
+                state.location.isDeviceLocation -> R.string.home_current_location
+                !state.automaticLocationEnabled && state.location.isSamePlaceAs(state.defaultCity) -> R.string.city_home_label
+                else -> null
+            }
+            if (chipLabel != null) {
+                Spacer(Modifier.height(SkyoraSpacing.sm))
+                SkyoraStatusChip(text = stringResource(chipLabel))
+            }
         }
     }
 }

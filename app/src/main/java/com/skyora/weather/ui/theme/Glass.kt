@@ -22,25 +22,30 @@ import androidx.compose.ui.unit.dp
 object SkyoraGlass {
     /**
      * These are *body* alphas, not the decorative overlay percentages on the
-     * design sheet. They were solved against the real SkyPalettes values rather
-     * than picked by eye: the brightest daylight sky stop is #88949C, and the
-     * tertiary text colour needs 4.5:1 over it for every card to stay readable.
+     * design sheet. They were solved numerically against the real SkyPalettes
+     * values rather than picked by eye, because the sky under a card is not a
+     * flat colour: the sun bloom alone adds a lot of luminance near the horizon.
      *
-     *   0.72 body -> 28% of the sky shows through, worst-case TEXT_3 4.66:1
-     *   0.66 body -> 34% sky,                worst-case TEXT_3 3.94:1 (fails)
+     * Worst case is the lowest-contrast text tier (TEXT_3)
+     * over every daylight/dusk stop with the bloom composited at 25-50%:
      *
-     * So 28% is the glassiest this palette can go without breaking AA. The
-     * approved sheet's 10/14/18% tints were measured and rejected on that basis.
+     *   0.68 body -> 32% sky, worst TEXT_3 4.39:1  (fails AA)
+     *   0.70 body -> 30% sky, worst TEXT_3 4.67:1  (passes)
+     *   0.62 body -> 38% sky, worst TEXT_3 3.72:1  (fails)
+     *
+     * 0.70 is therefore the glassiest this palette can go. The earlier
+     * 10/14/18% overlay figures were a mock-up: measured directly they put
+     * TEXT_3 at 2.89:1, which is why the body is much denser here.
      */
 
-    /** Resting card: the default for content sections. */
-    const val RESTING = 0.72f
+    /** Resting card: the default for content sections. 30% of the sky shows. */
+    const val RESTING = 0.70f
 
-    /** Raised card: the hero, anything the eye should land on first. */
-    const val RAISED = 0.78f
+    /** Raised card: the hero, anything the eye should land on first. 26% sky. */
+    const val RAISED = 0.74f
 
-    /** Modal sheets and the floating navigation bar. */
-    const val SHEET = 0.84f
+    /** Sheets and the floating navigation bar. 20% sky. */
+    const val SHEET = 0.80f
 
     /** Pressed / focused state added on top of the base tint. */
     const val PRESSED_BOOST = 0.04f

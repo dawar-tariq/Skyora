@@ -42,10 +42,14 @@ def lerp(a, b, t): return tuple(int(a[i] + (b[i] - a[i]) * t) for i in range(3))
 def sky(phase="day"):
     """Vertical sky gradient with a soft horizon glow, like SkyoraBackdrop."""
     arr = np.zeros((H, W, 3), dtype=np.float32)
+    # Daylight values taken from SkyPalettes.kt (the real backdrop), not invented:
+    # the day sky starts at #5AA8D8 and darkens toward #0D2A44 at the horizon.
+    # The first pass used a navy (#0B1E3A) for "day", which made every preview
+    # look like night and led to a wrong (over-dense) tint decision.
     top, bottom = {
-        "day":   ((11, 30, 58), (30, 72, 110)),
+        "day":   ((0x5A, 0xA8, 0xD8), (0x1B, 0x4E, 0x76)),
         "night": ((6, 13, 28), (12, 27, 50)),
-        "dusk":  ((14, 22, 48), (58, 52, 86)),
+        "dusk":  ((0x2E, 0x4A, 0x6B), (0x6E, 0x66, 0x5F)),
     }[phase]
     for y in range(H):
         t = y / H
@@ -69,19 +73,25 @@ def rounded_mask(size, radius, blur=0):
     return m
 
 
-def glass(base, box, radius=24, tint=0.10, blur=18, border=1.0):
+def glass(base, box, radius=24, tint=0.70, blur=18, border=1.0):
     """
-    Frosted panel: blurred backdrop sample + navy tint + top specular + hairline.
-    This is the look GlassCard will produce in Compose.
+    Frosted panel, matching GlassCard in Compose.
+
+    `tint` here is the *body alpha* used by SkyoraGlass (0.72 resting / 0.78
+    raised / 0.84 sheet), not the decorative overlay percentage from the
+    original proposal: the renderer composites MIDNIGHT over the live backdrop
+    at that alpha, exactly as Modifier.glassFill does. The backdrop is already
+    smooth gradients, so no gaussian blur is applied - that is what the Compose
+    build does too, and blurring identical content would only misrepresent it.
     """
     x0, y0, x1, y1 = [int(v) for v in box]
     w, h = x1 - x0, y1 - y0
-    region = base.crop((x0, y0, x1, y1)).filter(ImageFilter.GaussianBlur(blur))
+    region = base.crop((x0, y0, x1, y1))
     region = np.asarray(region).astype(np.float32)
-    # tint towards navy, then lift slightly so text has contrast
-    nav = np.array(NAVY_SOFT, dtype=np.float32)
-    region = region * (1 - tint) + nav * tint
-    region = np.clip(region * 1.06 + 6, 0, 255).astype(np.uint8)
+    # SkyoraGlass.body(): MIDNIGHT at `tint` over whatever is behind the card.
+    body = np.array(MIDNIGHT, dtype=np.float32)
+    region = body * tint + region * (1 - tint)
+    region = np.clip(region, 0, 255).astype(np.uint8)
     panel = Image.fromarray(region, "RGB")
 
     mask = rounded_mask((w, h), dp(radius))
@@ -189,7 +199,7 @@ def section_header(d, x, y, title, action=None):
 def nav_bar(img, active="Home"):
     """Floating glass bottom bar — the redesign's signature chrome."""
     x0, y0, x1, y1 = dp(16), H - dp(84), W - dp(16), H - dp(26)
-    glass(img, (x0, y0, x1, y1), radius=30, tint=0.16, blur=22)
+    glass(img, (x0, y0, x1, y1), radius=30, tint=0.80, blur=22)
     d = ImageDraw.Draw(img)
     items = ["Home", "Saved", "Search", "Settings"]
     gap = (x1 - x0) / len(items)
@@ -240,8 +250,8 @@ def screen_home(phase="day", aqi=True):
     night = phase == "night"
     stamp = "21:40" if night else "14:02"
     text(d, (dp(24), dp(82)), f"Updated just now · {stamp}", 11, TEXT_3)
-    glass(img, (W - dp(112), dp(52), W - dp(64), dp(100)), radius=24, tint=0.14)
-    glass(img, (W - dp(56), dp(52), W - dp(8), dp(100)), radius=24, tint=0.14)
+    glass(img, (W - dp(112), dp(52), W - dp(64), dp(100)), radius=24, tint=0.74)
+    glass(img, (W - dp(56), dp(52), W - dp(8), dp(100)), radius=24, tint=0.74)
     d = ImageDraw.Draw(img, "RGBA")
     d.ellipse([W - dp(96), dp(68), W - dp(84), dp(80)], outline=CYAN_SOFT, width=dp(1.6))
     d.line([(W - dp(86), dp(78)), (W - dp(80), dp(84))], fill=CYAN_SOFT, width=dp(1.6))
@@ -250,7 +260,7 @@ def screen_home(phase="day", aqi=True):
 
     # ---- vertical rhythm, in dp, ending above the floating nav bar (696) ----
     hy0, hh = 112, 224            # hero
-    glass(img, (dp(16), dp(hy0), W - dp(16), dp(hy0 + hh)), radius=30, tint=0.12, blur=26)
+    glass(img, (dp(16), dp(hy0), W - dp(16), dp(hy0 + hh)), radius=30, tint=0.74, blur=26)
     d = ImageDraw.Draw(img, "RGBA")
     text(d, (dp(38), dp(hy0 + 24)), "PARTLY CLOUDY", 11, CYAN_SOFT, bold=True)
     text(d, (dp(36), dp(hy0 + 44)), "24°", 72, TEXT, bold=True)
@@ -280,7 +290,7 @@ def screen_home(phase="day", aqi=True):
     # hourly strip
     section_header(d, dp(24), dp(352), "Next 24 hours", "Details")
     sy = dp(370)
-    glass(img, (dp(16), sy, W - dp(16), sy + dp(100)), radius=26, tint=0.10)
+    glass(img, (dp(16), sy, W - dp(16), sy + dp(100)), radius=26, tint=0.70)
     d = ImageDraw.Draw(img, "RGBA")
     for i, (h_, t_, p_) in enumerate([("Now", "24°", ""), ("15", "25°", ""), ("16", "24°", "20%"), ("17", "23°", "35%"), ("18", "21°", "50%")]):
         cx = dp(52) + i * dp(66)
@@ -298,7 +308,7 @@ def screen_home(phase="day", aqi=True):
     # AQI card — bottom edge must stay above 696
     section_header(d, dp(24), dp(480), "Air quality")
     ay0 = dp(496)
-    glass(img, (dp(16), ay0, W - dp(16), ay0 + dp(168)), radius=26, tint=0.11)
+    glass(img, (dp(16), ay0, W - dp(16), ay0 + dp(168)), radius=26, tint=0.70)
     d = ImageDraw.Draw(img, "RGBA")
     dcx, dcy, r = dp(74), ay0 + dp(84), dp(42)
     d.arc([dcx - r, dcy - r, dcx + r, dcy + r], start=-90, end=200, fill=AQI_MOD, width=dp(5))
@@ -379,7 +389,7 @@ def screen_onboarding(page=0):
     art_top = top
     if page == 0:
         card_bottom = art_top + dp(142)
-        glass(img, (W // 2 - dp(112), art_top, W // 2 + dp(112), card_bottom), radius=28, tint=0.12)
+        glass(img, (W // 2 - dp(112), art_top, W // 2 + dp(112), card_bottom), radius=28, tint=0.74)
         d = ImageDraw.Draw(img, "RGBA")
         text(d, (W // 2 - dp(92), art_top + dp(18)), "SRINAGAR", 9, TEXT_2)
         text(d, (W // 2 - dp(94), art_top + dp(31)), "24°", 34, TEXT, bold=True)
@@ -391,7 +401,7 @@ def screen_onboarding(page=0):
     elif page == 3:
         d.arc([W // 2 - dp(124), art_top + dp(2), W // 2 + dp(124), art_top + dp(218)],
               start=-62, end=44, fill=(91, 216, 245, 145), width=dp(1.6))
-        glass(img, (W // 2 - dp(96), art_top + dp(30), W // 2 + dp(96), art_top + dp(190)), radius=24, tint=0.12)
+        glass(img, (W // 2 - dp(96), art_top + dp(30), W // 2 + dp(96), art_top + dp(190)), radius=24, tint=0.74)
         d = ImageDraw.Draw(img, "RGBA")
         text(d, (W // 2 - dp(76), art_top + dp(46)), "SKYORA", 9, CYAN_SOFT, bold=True)
         for i in range(4):
@@ -423,7 +433,7 @@ def screen_onboarding(page=0):
     if page == 3:
         cy0 = yy + card_gap
         btn_top = cy0 + dp(19) + dp(14) + len(card_lines) * card_line_h + dp(5)
-        glass(img, (dp(20), cy0, W - dp(20), cy0 + card_h), radius=22, tint=0.13)
+        glass(img, (dp(20), cy0, W - dp(20), cy0 + card_h), radius=22, tint=0.74)
         d = ImageDraw.Draw(img, "RGBA")
         text(d, (dp(38), cy0 + dp(8)), "Let it update in the background", 12, TEXT, bold=True)
         para(d, (dp(38), cy0 + dp(22)), card_body, 8.5, TEXT_2, maxw=W - dp(76), line_h=card_line_h)
@@ -459,7 +469,7 @@ def screen_settings():
     text(d, (dp(24), dp(54)), "Settings", 22, TEXT, bold=True)
 
     y = dp(104)
-    glass(img, (dp(16), y, W - dp(16), y + dp(96)), radius=24, tint=0.12)
+    glass(img, (dp(16), y, W - dp(16), y + dp(96)), radius=24, tint=0.74)
     d = ImageDraw.Draw(img, "RGBA")
     pill(d, (dp(34), y + dp(22), dp(86), y + dp(74)), 22, (91, 216, 245, 40),
          outline=(91, 216, 245, 120), width=dp(1))
@@ -471,7 +481,7 @@ def screen_settings():
     y = dp(220)
     section_header(d, dp(24), y, "Widgets")
     y = dp(240)
-    glass(img, (dp(16), y, W - dp(16), y + dp(112)), radius=24, tint=0.11)
+    glass(img, (dp(16), y, W - dp(16), y + dp(112)), radius=24, tint=0.70)
     d = ImageDraw.Draw(img, "RGBA")
     text(d, (dp(34), y + dp(18)), "Widget reliability", 13, TEXT, bold=True)
     text(d, (dp(34), y + dp(38)), "Background updates are behind — open to see why.", 9.5, WARNING)
@@ -483,7 +493,7 @@ def screen_settings():
     y = dp(372)
     section_header(d, dp(24), y, "Notifications")
     y = dp(392)
-    glass(img, (dp(16), y, W - dp(16), y + dp(176)), radius=24, tint=0.11)
+    glass(img, (dp(16), y, W - dp(16), y + dp(176)), radius=24, tint=0.70)
     d = ImageDraw.Draw(img, "RGBA")
     rows = [("Daily forecast", "A summary of today at your chosen time", True),
             ("Rain alerts", "When rain is likely within a few hours", True),
@@ -503,7 +513,7 @@ def screen_settings():
     y = dp(588)
     section_header(d, dp(24), y, "Data & about")
     y = dp(608)
-    glass(img, (dp(16), y, W - dp(16), y + dp(72)), radius=24, tint=0.10)
+    glass(img, (dp(16), y, W - dp(16), y + dp(72)), radius=24, tint=0.70)
     d = ImageDraw.Draw(img, "RGBA")
     for i, (label, sub) in enumerate([("Clear cache", "Weather data by Open-Meteo"),
                                       ("Licence & attribution", "CAMS · Open-Meteo · CC BY 4.0")]):
@@ -523,7 +533,7 @@ def screen_search():
     status_bar(img)
     text(d, (dp(24), dp(56)), "Search", 22, TEXT, bold=True)
     y = dp(100)
-    glass(img, (dp(16), y, W - dp(16), y + dp(52)), radius=26, tint=0.16)
+    glass(img, (dp(16), y, W - dp(16), y + dp(52)), radius=26, tint=0.80)
     d = ImageDraw.Draw(img, "RGBA")
     d.ellipse([dp(36), y + dp(18), dp(50), y + dp(32)], outline=TEXT_3, width=dp(1.6))
     d.line([(dp(48), y + dp(31)), (dp(56), y + dp(39))], fill=TEXT_3, width=dp(1.6))
@@ -532,7 +542,7 @@ def screen_search():
     y += dp(72)
     section_header(d, dp(24), y, "Recent")
     y += dp(22)
-    glass(img, (dp(16), y, W - dp(16), y + dp(150)), radius=24, tint=0.09)
+    glass(img, (dp(16), y, W - dp(16), y + dp(150)), radius=24, tint=0.70)
     d = ImageDraw.Draw(img, "RGBA")
     recents = [("Leh", "Ladakh, India", 32), ("Mumbai", "Maharashtra, India", 29), ("Delhi", "India", 33)]
     for i, (city, region, temp) in enumerate(recents):
@@ -552,7 +562,7 @@ def screen_search():
         w_ = d.textlength(c, font=font(dp(12))) + dp(36)
         if cx + w_ > W - dp(20):
             cx, cy = dp(20), cy + dp(44)
-        glass(img, (cx, cy, cx + w_, cy + dp(34)), radius=17, tint=0.12)
+        glass(img, (cx, cy, cx + w_, cy + dp(34)), radius=17, tint=0.74)
         d = ImageDraw.Draw(img, "RGBA")
         text(d, (cx + w_ / 2, cy + dp(17)), c, 11, TEXT_2, anchor="mm")
         cx += w_ + dp(10)
@@ -577,7 +587,7 @@ def screen_saved():
              ("Mumbai", "Rain showers", "29°", "H 31°  L 25°", AQI_MOD, "AQI 132")]
     for i, (city, cond, temp, range_, aqi_col, aqi) in enumerate(cards):
         hy = dp(96)                      # one height, one grid for every card
-        glass(img, (dp(16), y, W - dp(16), y + hy), radius=26, tint=0.11)
+        glass(img, (dp(16), y, W - dp(16), y + hy), radius=26, tint=0.70)
         d = ImageDraw.Draw(img, "RGBA")
         text(d, (dp(36), y + dp(14)), city, 17, TEXT, bold=True)
         text(d, (dp(36), y + dp(38)), cond, 11, TEXT_2)
@@ -604,7 +614,7 @@ def screen_city():
     text(d, (dp(54), dp(88)), "Ladakh, India", 10, TEXT_3)
 
     hy0 = dp(118)
-    glass(img, (dp(16), hy0, W - dp(16), hy0 + dp(196)), radius=30, tint=0.12, blur=26)
+    glass(img, (dp(16), hy0, W - dp(16), hy0 + dp(196)), radius=30, tint=0.74, blur=26)
     d = ImageDraw.Draw(img, "RGBA")
     text(d, (dp(38), hy0 + dp(24)), "CLEAR SKY", 10, CYAN_SOFT, bold=True)
     text(d, (dp(36), hy0 + dp(44)), "18°", 68, TEXT, bold=True)
@@ -621,7 +631,7 @@ def screen_city():
     y = hy0 + dp(214)
     section_header(d, dp(24), y, "Next 24 hours", "Details")
     y += dp(24)
-    glass(img, (dp(16), y, W - dp(16), y + dp(108)), radius=26, tint=0.10)
+    glass(img, (dp(16), y, W - dp(16), y + dp(108)), radius=26, tint=0.70)
     d = ImageDraw.Draw(img, "RGBA")
     for i, (h, t) in enumerate([("Now", "18°"), ("17", "17°"), ("18", "15°"), ("19", "13°"), ("20", "11°")]):
         cx = dp(52) + i * dp(66)
@@ -632,7 +642,7 @@ def screen_city():
     y += dp(128)
     section_header(d, dp(24), y, "7-day outlook")
     y += dp(24)
-    glass(img, (dp(16), y, W - dp(16), y + dp(166)), radius=26, tint=0.10)
+    glass(img, (dp(16), y, W - dp(16), y + dp(166)), radius=26, tint=0.70)
     d = ImageDraw.Draw(img, "RGBA")
     days = [("Today", "Clear", 21, 6), ("Thu", "Sunny", 20, 5), ("Fri", "Cloudy", 16, 4),
             ("Sat", "Snow", 9, -1), ("Sun", "Clear", 12, 0)]
@@ -662,7 +672,7 @@ def screen_widgets():
 
     y = dp(120)
     # health hero
-    glass(img, (dp(16), y, W - dp(16), y + dp(116)), radius=26, tint=0.13)
+    glass(img, (dp(16), y, W - dp(16), y + dp(116)), radius=26, tint=0.74)
     d = ImageDraw.Draw(img, "RGBA")
     d.arc([dp(34), y + dp(18), dp(104), y + dp(88)], start=-90, end=150, fill=WARNING, width=dp(5))
     text(d, (dp(69), y + dp(48)), "2 h", 15, WARNING, anchor="mm", bold=True)
@@ -675,7 +685,7 @@ def screen_widgets():
     y += dp(134)
     section_header(d, dp(24), y, "If updates feel late")
     y += dp(22)
-    glass(img, (dp(16), y, W - dp(16), y + dp(170)), radius=24, tint=0.11)
+    glass(img, (dp(16), y, W - dp(16), y + dp(170)), radius=24, tint=0.70)
     d = ImageDraw.Draw(img, "RGBA")
     text(d, (dp(34), y + dp(18)), "Xiaomi / Redmi / POCO", 12, TEXT, bold=True)
     for i, line in enumerate(["Settings › Apps › Manage apps › SKYORA ›", "Battery saver → No restrictions, and enable", "Autostart."]):
@@ -687,7 +697,7 @@ def screen_widgets():
     y += dp(190)
     section_header(d, dp(24), y, "System")
     y += dp(22)
-    glass(img, (dp(16), y, W - dp(16), y + dp(150)), radius=24, tint=0.10)
+    glass(img, (dp(16), y, W - dp(16), y + dp(150)), radius=24, tint=0.70)
     d = ImageDraw.Draw(img, "RGBA")
     rows = [("Battery optimization", "Optimized"), ("Background usage", "Allowed"),
             ("Widgets on home screen", "2"), ("Last successful update", "2 h ago")]
@@ -722,7 +732,7 @@ def screen_permission():
          13, TEXT_2, maxw=W - dp(88), anchor="ma")
 
     gy = dp(518)
-    glass(img, (dp(20), gy, W - dp(20), gy + dp(144)), radius=24, tint=0.12)
+    glass(img, (dp(20), gy, W - dp(20), gy + dp(144)), radius=24, tint=0.74)
     d = ImageDraw.Draw(img, "RGBA")
     rows = [("Local forecast", "Conditions where you actually are", True),
             ("Approximate is fine", "Coarser fix, less precise", False),
@@ -779,7 +789,7 @@ def spec_sheet():
     # 1 layers
     y = dp(126)
     text(d, (dp(24), y), "1 · THE STACK", 9, TEXT_3, bold=True)
-    glass(img, (dp(16), y + dp(18), W - dp(16), y + dp(136)), radius=22, tint=0.12)
+    glass(img, (dp(16), y + dp(18), W - dp(16), y + dp(136)), radius=22, tint=0.74)
     d = ImageDraw.Draw(img, "RGBA")
     steps = [("Backdrop", "sky gradient + sun/moon bloom, live"),
              ("Blur", "18–24 dp, sampled once per screen"),
@@ -828,7 +838,7 @@ def spec_sheet():
     # 5 motion + 6 invariants
     y = dp(576)
     text(d, (dp(24), y), "5 · MOTION", 9, TEXT_3, bold=True)
-    glass(img, (dp(16), y + dp(16), W - dp(16), y + dp(84)), radius=20, tint=0.10)
+    glass(img, (dp(16), y + dp(16), W - dp(16), y + dp(84)), radius=20, tint=0.70)
     d = ImageDraw.Draw(img, "RGBA")
     text(d, (dp(34), y + dp(28)), "Cards lift 1 dp and brighten on press (180 ms).", 9, TEXT_2)
     text(d, (dp(34), y + dp(44)), "One blurred backdrop per screen, not one per card.", 9, TEXT_2)
