@@ -267,15 +267,6 @@ fun SettingsScreen(
                         Spacer(Modifier.height(SkyoraSpacing.xs))
                     }
                     SkyoraDivider(modifier = Modifier.padding(vertical = SkyoraSpacing.xxs))
-                    SettingsSwitchRow(
-                        icon = Icons.Outlined.Air,
-                        title = stringResource(R.string.settings_notif_aqi),
-                        description = stringResource(R.string.settings_notif_aqi_desc),
-                        checked = state.notifications.airQualityAlertsEnabled,
-                        enabled = enabled,
-                        onCheckedChange = viewModel::setAirQualityAlertsEnabled,
-                    )
-                    SkyoraDivider(modifier = Modifier.padding(vertical = SkyoraSpacing.xxs))
                     SettingsValueRow(
                         icon = Icons.Outlined.Place,
                         title = stringResource(R.string.settings_home_city),
@@ -385,6 +376,15 @@ fun SettingsScreen(
                             modifier = Modifier.fillMaxWidth(),
                         )
                     }
+                    SkyoraDivider(modifier = Modifier.padding(vertical = SkyoraSpacing.xxs))
+                    SettingsSwitchRow(
+                        icon = Icons.Outlined.Air,
+                        title = stringResource(R.string.settings_notif_aqi),
+                        description = stringResource(R.string.settings_notif_aqi_desc),
+                        checked = state.notifications.airQualityAlertsEnabled,
+                        enabled = enabled,
+                        onCheckedChange = viewModel::setAirQualityAlertsEnabled,
+                    )
                     SkyoraDivider(modifier = Modifier.padding(vertical = SkyoraSpacing.xxs))
                     SettingsValueRow(
                         icon = Icons.Outlined.Place,

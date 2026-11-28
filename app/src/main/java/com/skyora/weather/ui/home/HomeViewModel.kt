@@ -127,6 +127,51 @@ class HomeViewModel(
         observeAirQuality()
     }
 
+    private fun observePreferences() {
+        viewModelScope.launch {
+            preferencesRepository.preferences.collect { prefs ->
+                val locationChanged = _state.value.location.id != prefs.selectedLocation.id
+                val isFirst = firstPreferencesEmission
+                firstPreferencesEmission = false
+                _state.update { current ->
+                    current.copy(
+                        location = prefs.selectedLocation,
+                        defaultCity = prefs.defaultCity,
+                        unit = prefs.temperatureUnit,
+                        automaticLocationEnabled = prefs.automaticLocationEnabled,
+                        snapshot = if (locationChanged) null else current.snapshot,
+                        error = if (locationChanged) null else current.error,
+                        isLoading = if (locationChanged) true else current.isLoading,
+                        isSaved = savedCityList.any { it.location.isSamePlaceAs(prefs.selectedLocation) },
+                    )
+                }
+                if (isFirst || locationChanged) {
+                    loadWeather(prefs.selectedLocation, forceRefresh = false)
+                }
+            }
+        }
+    }
+
+    private fun observeCachedWeather() {
+        viewModelScope.launch {
+            _state
+                .map { it.location.id }
+                .distinctUntilChanged()
+                .flatMapLatest { locationId -> weatherRepository.observeWeather(locationId) }
+                .collect { snapshot ->
+                    if (snapshot != null) {
+                        _state.update { current ->
+                            if (current.location.id == snapshot.location.id) {
+                                current.copy(snapshot = snapshot, isLoading = false)
+                            } else {
+                                current
+                            }
+                        }
+                    }
+                }
+        }
+    }
+
     /**
      * Air quality is loaded separately from the forecast and can never fail it.
      *
