@@ -8,6 +8,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -119,6 +120,9 @@ private fun rememberSystemReduceMotion(): Boolean {
     }
 }
 
+/** Secure setting behind Settings › Accessibility › high-contrast text. */
+private const val HIGH_TEXT_CONTRAST_KEY = "high_text_contrast_enabled"
+
 /**
  * Approximates "reduce transparency".
  *
@@ -135,12 +139,14 @@ private fun rememberSystemReducedTransparency(): Boolean {
             Settings.Global.ANIMATOR_DURATION_SCALE,
             1f,
         )
-        // Settings.Secure.HIGH_TEXT_CONTRAST_ENABLED is available from API 26,
-        // which is SKYORA's minSdk; the newer Configuration helper is not.
+        // The high-contrast-text setting has no public constant in the SDK, and
+        // Configuration.isHighContrastTextEnabled() is API 34 while SKYORA
+        // supports back to 26. Read it by its documented secure key, and treat
+        // "cannot read" as off rather than guessing.
         val highContrast = runCatching {
             Settings.Secure.getInt(
                 context.contentResolver,
-                Settings.Secure.HIGH_TEXT_CONTRAST_ENABLED,
+                HIGH_TEXT_CONTRAST_KEY,
                 0,
             ) == 1
         }.getOrDefault(false)
