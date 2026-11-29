@@ -171,9 +171,9 @@ fun WeatherHero(
     val low = formatTemperature(today?.tempMinC, unit)
     val fontScale = LocalDensity.current.fontScale
     val temperatureStyle = if (fontScale > 1.25f) {
-        SkyoraTextStyles.HeroTemperatureCompact
+        SkyoraTextStyles.HeroTemperatureCompact.copy(fontSize = 54.sp, lineHeight = 58.sp)
     } else {
-        SkyoraTextStyles.HeroTemperature
+        SkyoraTextStyles.HeroTemperature.copy(fontSize = 70.sp, lineHeight = 74.sp, letterSpacing = (-3).sp)
     }
     val spokenSummary = stringResource(
         R.string.cd_current_conditions,
@@ -182,9 +182,9 @@ fun WeatherHero(
         spokenTemperature(current.feelsLikeC, unit),
     )
 
-    // The hero sits on the raised glass level: it is the first thing the eye
-    // should land on, and the extra tint keeps the huge temperature crisp even
-    // over a bright noon sky.
+    // Editorial split hero: put the number and condition in a single left rail,
+    // with weather artwork occupying its own right rail. This changes the
+    // dashboard's silhouette while keeping every reading and action intact.
     SkyoraCard(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(SkyoraRadius.hero),
@@ -194,51 +194,71 @@ fun WeatherHero(
         Column(modifier = Modifier.fillMaxWidth()) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.Top,
+                verticalAlignment = Alignment.CenterVertically,
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = formatDateHeader(now) + " · " + formatTimeOfDay(now),
                         style = SkyoraTextStyles.SectionLabel,
                         color = SkyoraColors.TextSecondary,
+                        maxLines = 1,
                     )
-                    // The condition is shown once, under the temperature. Printing it
-                    // here too made the hero read "Clear sky" twice in a row.
+                    Spacer(Modifier.height(8.dp))
+                    Text(
+                        text = temperature,
+                        style = temperatureStyle,
+                        color = SkyoraColors.TextPrimary,
+                        maxLines = 1,
+                        softWrap = false,
+                        modifier = Modifier.semantics { contentDescription = spokenSummary },
+                    )
+                    Text(
+                        text = description,
+                        style = MaterialTheme.typography.titleMedium,
+                        color = SkyoraColors.CyanSoft,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    Text(
+                        text = stringResource(R.string.home_feels_like, feelsLike),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = SkyoraColors.TextSecondary,
+                        maxLines = 1,
+                    )
                 }
-                WeatherIcon(
-                    resId = weatherIconRes(
-                        condition = condition,
-                        epochMillis = current.timeEpochMillis,
-                        zone = snapshot.zoneId(),
-                        sunTimes = snapshot.sunTimes(),
-                    ),
-                    size = 62.dp,
-                    contentDescription = description,
-                )
+                Spacer(Modifier.width(4.dp))
+                Box(
+                    modifier = Modifier
+                        .size(112.dp)
+                        .clip(RoundedCornerShape(36.dp))
+                        .background(SkyoraColors.Cyan.copy(alpha = 0.09f)),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    WeatherIcon(
+                        resId = weatherIconRes(
+                            condition = condition,
+                            epochMillis = current.timeEpochMillis,
+                            zone = snapshot.zoneId(),
+                            sunTimes = snapshot.sunTimes(),
+                        ),
+                        size = 90.dp,
+                        contentDescription = description,
+                    )
+                }
             }
-            Spacer(Modifier.height(4.dp))
-            Text(
-                text = temperature,
-                style = temperatureStyle,
-                color = SkyoraColors.TextPrimary,
-                maxLines = 1,
-                modifier = Modifier.semantics { contentDescription = spokenSummary },
-            )
-            Text(
-                text = stringResource(weatherDescriptionRes(current.weatherCode)),
-                style = MaterialTheme.typography.titleLarge,
-                color = SkyoraColors.TextPrimary,
-            )
-            Spacer(Modifier.height(6.dp))
-            Text(
-                text = stringResource(R.string.home_feels_like, feelsLike) +
-                    "  ·  " + stringResource(R.string.home_high_low_compact, high, low),
-                style = MaterialTheme.typography.bodyMedium,
-                color = SkyoraColors.TextSecondary,
-            )
-            if (onToggleSaved != null) {
-                Spacer(Modifier.height(12.dp))
-                SaveCityChip(saved = isSaved, onClick = onToggleSaved)
+            Spacer(Modifier.height(16.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                SkyoraStatusChip(
+                    text = stringResource(R.string.home_high_low_compact, high, low),
+                )
+                Spacer(Modifier.weight(1f))
+                if (onToggleSaved != null) {
+                    SaveCityChip(saved = isSaved, onClick = onToggleSaved)
+                }
             }
         }
     }
